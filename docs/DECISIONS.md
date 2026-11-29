@@ -136,3 +136,14 @@ Files several parts touch: `db.py` (B adds `follow_ups` and the file path, C add
 **Why:** No steward was recorded after Benedict's turn on Nov 22, and the PRs before CP2 need one person who merges them. CP2 asks each member for two approvals as code steward, each with a real comment, and 李原誌 has not reviewed a CP2 PR yet.
 **Alternative rejected:** Going on without a steward, with authors merging their own PRs as #36–#43 were; repeating the Nov 20–22 rotation (with one day left, not enough for three turns).
 **Led by:** Benedict Davon Martono
+
+## 2026-11-29 — User tests on Nov 8 and Nov 22: no design change before CP2; hint mode kept but not a priority
+**What:** Two lab members outside the team, both CP1 interviewees (P1, second-year master's; P2, second-year PhD), saw the design canvas mockups on Nov 8 and used the prototype on the real model on Nov 22 at noon, together on Benedict's laptop, P1 as contributor and P2 as requester, both in person.
+- On Nov 8 both asked for a clear flow and for verified answers; the build put both first (cited answers, number flags, visible gaps, the "Before you confirm" panel, step progress on the contributor's path).
+- On Nov 22 they liked the workflow but needed an explanation before they understood how it works, and asked for file upload. At the time the prototype took only pasted text; file upload was already planned and was merged that evening (#32). We made no other change before CP2. The structured study will check first use without an explanation (04 §1).
+- Neither mentioned hint mode in either session, so it stays as built and gets no more prompt work for CP2; its known failure (`competent-hint`) stays open.
+
+Recorded on Nov 29, when the design rationale was written. Details: `docs/cp2/design_rationale.md` §1.
+**Why:** The verification and flow requests were already met, and file upload was already on its way. A first-use explanation in the app would be new UI right before CP2, with no evidence yet on what users need; the study in Weeks 13–14 will give that. Two participants not mentioning hint mode is a reason to lower its priority, not to remove a feature that came from the CP1 interviews (02 §3, 5b-5).
+**Alternative rejected:** Removing hint mode (too little evidence, and it would drop a CP1 finding); more prompt rules for hint mode (each one tried made another case worse, `docs/cp2/prompt_suite/fail_then_fix.md` cycle 3); adding a first-use explanation before CP2 (untested, and it would change the build the study measures).
+**Led by:** Benedict Davon Martono
