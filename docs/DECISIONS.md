@@ -136,3 +136,9 @@ Files several parts touch: `db.py` (B adds `follow_ups` and the file path, C add
 **Why:** No steward was recorded after Benedict's turn on Nov 22, and the PRs before CP2 need one person who merges them. CP2 asks each member for two approvals as code steward, each with a real comment, and 李原誌 has not reviewed a CP2 PR yet.
 **Alternative rejected:** Going on without a steward, with authors merging their own PRs as #36–#43 were; repeating the Nov 20–22 rotation (with one day left, not enough for three turns).
 **Led by:** Benedict Davon Martono
+
+## 2026-11-29 — Walking skeleton done in writing, without a new slice
+**What:** We did the walking-skeleton worksheet over LINE and GitHub on Nov 28–29 instead of a live session (`docs/walking_skeleton.md`). Everyone wrote their one-sentence description and team check on their own, and explained a part someone else wrote. We traced the path but did not build a new slice, so there is no session PR.
+**Why:** We could not find a time before the CP2 deadline when all four of us were free. The prototype already ran end to end, so we traced the path and compared our sentences instead of building a new slice.
+**Alternative rejected:** Writing it up as if we had met (that would not be true); skipping the worksheet (we would lose the comparison of our four sentences and the cross-explanations).
+**Led by:** Benedict Davon Martono
