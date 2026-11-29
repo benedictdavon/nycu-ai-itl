@@ -317,6 +317,12 @@ Brief to the reviewing agents (abridged): judge the decoder's answers strictly f
 
     Yes, should we go ontop of the darius PR for this?
 
+## Part B: an unused follow-up answer becomes a gap (branch `fix/encoder-answer-conflict`, 2026-11-25)
+
+- **Who:** Claude Opus 5.5 (Claude Code) read #39 and #40, proposed the fix, and wrote the code, tests, prompt-suite case and docs directly (no subagent). The human (李原誌, runnywolf) chose to fix #39 first and reviews and tests it before the PR.
+- **Prompts** (translated from Chinese): "Please look at the current PR bugs", then "Fix 39 first".
+- **Choices Claude made, for the human to check:** only answers with numbers are checked; the gap names the answer and its question and does not pick a value; test answers like "A1." and "50 ng." were changed to answers without numbers, because the new check would (correctly) put them in `gaps`. See the matching entry in `docs/DECISIONS.md`.
+
 ## CP2 design rationale and interim evaluation report (branch `docs/cp2-design-rationale`, 2026-11-29)
 
 - **Who:** Claude Opus 5.5 (Claude Code) checked the CP2 requirements page against the repo, then wrote `docs/cp2/design_rationale.md`, `docs/cp2/evaluation_report.md` and the user-tests entry in `docs/DECISIONS.md`. The human (benedictdavon) ran both user sessions and gave every fact about them in answers to Claude's questions; Claude added no session finding of its own. The human reviews the text before the PR is merged.
