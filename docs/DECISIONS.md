@@ -169,3 +169,9 @@ Recorded on Nov 29, when the design rationale was written. Details: `docs/cp2/de
 **Why:** The two Part B PRs touch the same files (`encoder/service.py`, the encoder cases, the prompt card), so merging them in order keeps the conflicts to one. A cut-off and a tag mean the submitted repository matches what we checked, even if someone pushes later.
 **Alternative rejected:** Merging the #40 branch alone, without #44 (it contains #44's commits, so #44 would be merged without its own review); no cut-off (a late merge could break `main` after the last test run).
 **Led by:** 李原誌
+
+## 2026-11-29 — Walking skeleton done in writing, without a new slice
+**What:** We did the walking-skeleton worksheet over LINE and GitHub on Nov 28–29 instead of a live session (`docs/walking_skeleton.md`). Everyone wrote their one-sentence description and team check on their own, and explained a part someone else wrote. We traced the path but did not build a new slice, so there is no session PR.
+**Why:** We could not find a time before the CP2 deadline when all four of us were free. The prototype already ran end to end, so we traced the path and compared our sentences instead of building a new slice.
+**Alternative rejected:** Writing it up as if we had met (that would not be true); skipping the worksheet (we would lose the comparison of our four sentences and the cross-explanations).
+**Led by:** Benedict Davon Martono
