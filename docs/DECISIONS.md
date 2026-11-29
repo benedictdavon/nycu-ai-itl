@@ -137,6 +137,12 @@ Files several parts touch: `db.py` (B adds `follow_ups` and the file path, C add
 **Alternative rejected:** A prompt rule only (cycle 3 showed that each new rule made another case worse); replacing the record's value with the answer's (the answer can be the wrong one, and code cannot tell which number in the draft it corrects); checking answers without numbers (word overlap would flag many answers the draft did use).
 **Led by:** 李原誌
 
+## 2026-11-25 — Part B: results are not changes, and short records (#40)
+**What:** One sentence added to `changes` in `encoder/prompts/system.md`: a result or observation is not a change, and with no base protocol and nothing done differently, `changes` is empty. Two cases (`enc-short-no-sop`, `enc-short-observation`) and a `no_changes` check in the prompt suite.
+**Why:** On a short record with no SOP the model listed the record's facts as changes, with reasons like "Record states this" (#40). The sentence fixed it in every run that showed it, and no other case got worse (`docs/cp2/prompt_suite/fail_then_fix_encoder.md`, cycle 4).
+**Alternative rejected:** An example in the question rules against asking what the record says (fewer needless questions, but `enc-no-reason` guessed a reason again); a code check for needless questions (code cannot tell reliably whether a question is answered by the record); a `results` field in the draft (the real fix for results that go missing, but it changes `models.py`, which needs every part owner's review: proposed, not done here).
+**Led by:** 李原誌
+
 ## 2026-11-28 — Code steward: 李原誌, until CP2 submission
 **What:** 李原誌 is the code steward from Sat Nov 28 until the CP2 submission on Sun Nov 29, including merge day. He reviews the open PRs, merges the approved ones, and writes the merge-day plan. When he is the author (for example #44), another member approves and he merges (charter §2).
 **Why:** No steward was recorded after Benedict's turn on Nov 22, and the PRs before CP2 need one person who merges them. CP2 asks each member for two approvals as code steward, each with a real comment, and 李原誌 has not reviewed a CP2 PR yet.
@@ -153,6 +159,16 @@ Recorded on Nov 29, when the design rationale was written. Details: `docs/cp2/de
 **Why:** The verification and flow requests were already met, and file upload was already on its way. A first-use explanation in the app would be new UI right before CP2, with no evidence yet on what users need; the study in Weeks 13–14 will give that. Two participants not mentioning hint mode is a reason to lower its priority, not to remove a feature that came from the CP1 interviews (02 §3, 5b-5).
 **Alternative rejected:** Removing hint mode (too little evidence, and it would drop a CP1 finding); more prompt rules for hint mode (each one tried made another case worse, `docs/cp2/prompt_suite/fail_then_fix.md` cycle 3); adding a first-use explanation before CP2 (untested, and it would change the build the study measures).
 **Led by:** Benedict Davon Martono
+
+## 2026-11-29 — Merge plan for the CP2 submission
+**What:** The steward (李原誌) merges the last PRs before CP2 in this order. Each PR is brought up to date with `main` (merge `main` into the branch) and passes `ruff` and `pytest` before it is merged; someone other than the author approves (charter §2).
+1. #44 (Part B, unused answers become gaps, fixes #39).
+2. The #40 PR (Part B, results are not changes). It is built on #44, so it is updated with `main` right after #44 is merged.
+3. Any other PR approved before the cut-off, smallest first.
+**Cut-off:** 21:00 on Sun Nov 29. Nothing is merged after it; the last commit on `main` is tagged `cp2`, and that tag is the repository link in the submission.
+**Why:** The two Part B PRs touch the same files (`encoder/service.py`, the encoder cases, the prompt card), so merging them in order keeps the conflicts to one. A cut-off and a tag mean the submitted repository matches what we checked, even if someone pushes later.
+**Alternative rejected:** Merging the #40 branch alone, without #44 (it contains #44's commits, so #44 would be merged without its own review); no cut-off (a late merge could break `main` after the last test run).
+**Led by:** 李原誌
 
 ## 2026-11-29 — Walking skeleton done in writing, without a new slice
 **What:** We did the walking-skeleton worksheet over LINE and GitHub on Nov 28–29 instead of a live session (`docs/walking_skeleton.md`). Everyone wrote their one-sentence description and team check on their own, and explained a part someone else wrote. We traced the path but did not build a new slice, so there is no session PR.
