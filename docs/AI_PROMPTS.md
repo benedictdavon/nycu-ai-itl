@@ -322,3 +322,39 @@ Brief to the reviewing agents (abridged): judge the decoder's answers strictly f
 - **Who:** Claude Opus 5.5 (Claude Code) read #39 and #40, proposed the fix, and wrote the code, tests, prompt-suite case and docs directly (no subagent). The human (李原誌, runnywolf) chose to fix #39 first and reviews and tests it before the PR.
 - **Prompts** (translated from Chinese): "Please look at the current PR bugs", then "Fix 39 first".
 - **Choices Claude made, for the human to check:** only answers with numbers are checked; the gap names the answer and its question and does not pick a value; test answers like "A1." and "50 ng." were changed to answers without numbers, because the new check would (correctly) put them in `gaps`. See the matching entry in `docs/DECISIONS.md`.
+
+## CP2 design rationale and interim evaluation report (branch `docs/cp2-design-rationale`, 2026-11-29)
+
+- **Who:** Claude Opus 5.5 (Claude Code) checked the CP2 requirements page against the repo, then wrote `docs/cp2/design_rationale.md`, `docs/cp2/evaluation_report.md` and the user-tests entry in `docs/DECISIONS.md`. The human (benedictdavon) ran both user sessions and gave every fact about them in answers to Claude's questions; Claude added no session finding of its own. The human reviews the text before the PR is merged.
+- **Sources Claude used:** 03, 04, `frontend/PRODUCT.md` and `SCREENS.md`, `DECISIONS.md`, the prompt suite's results and fail-then-fix logs, and the code it cites by `file:line`.
+- **Choices Claude made, for the human to check:**
+  - The report goes in `docs/cp2/` and leaves the CP1 plan (`docs/cp1/04_evaluation_plan.md`) unchanged (the human chose this when asked).
+  - The need for an explanation on first use is reported as a warning sign against 04 §1 ("without needing additional clarification"), not hidden.
+  - Every 04 §4 threshold is "Not measured", except safety, "partly tested, with the model only".
+  - The `DECISIONS.md` entry is dated the day it was written (Nov 29), not the session date.
+
+### Prompts
+
+    Check this: https://csic30216-fall26.denniswang.net/project/cp2/ And told me what are blockers until I can submit it
+
+    1. Lets add the design rationale 2. Update evaluation_plan.md
+
+    In person, two of the lab member (P1 second year master, P2 second year PhD). The design is that they want a clear flow, and want so that answer is verified. Hint mode is not required, they didnt mentioned anything. What change because of it none, since the design is based on the user requests
+
+    1. November 8 2. Wdym? 3. Yes thats right
+
+    22 Nov is a user test session, on Nov 8 they see mockup,
+
+    Ask me what are left unnotes or unclear or not answered
+
+    1. Yes, noon 2. One laptop, my laptop
+
+    Yes, lets open the cp2-design-rationale first
+
+Answers given through Claude's multiple-choice questions: the report goes in `docs/cp2/`; on Nov 22 the two used it together, P1 as contributor and P2 as requester, on the real model; the Nov 8 mockups were the design canvas, and both were CP1 interviewees; Benedict ran both sessions; on Nov 22 "they like the workflow, but struggle with understanding how it work at first. But after I explain they understand it fine. They also request for the file upload feature since their research notes are spread out all over the place".
+
+Update after 李原誌's review of #47 (same day): Claude checked his seven points against the `fix/encoder-short-records` branch (#46, which includes #44): the case files, run `2026-11-29-0027`, `fail_then_fix_encoder.md` cycles 4 and 5, and `encoder/service.py`. It then updated §1.1, the fixed and open failures, the encoder times and the test count in the report, and the `MAX_QUESTIONS` lines and §5 in the design rationale. These facts hold only once #44 and #46 are merged, which the merge plan puts before this PR.
+
+    Check runnywolfs followup
+
+    Start 47 edits first
