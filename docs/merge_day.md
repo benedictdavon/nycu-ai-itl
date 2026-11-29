@@ -47,7 +47,7 @@ Done in the PR comments. 李原誌 asked in his #47 review that #47 wait until #
 - #47 was merged before #46. Its report already described #46's results, so for about six hours `main` described a change it did not have yet.
 - #46 was merged by Benedict, not the steward.
 - #46 and #48 were merged after the plan's 21:00 cut-off.
-- We did not run the tests and the app on `main` after each merge. The fresh-clone test (Part 3) ran them on `main` after #46; #48 changed docs only.
+- After each merge the steward ran ruff and pytest on `main`: 92, 92, 95 and 95 backend tests passed (`c46f856`, `59b37d0`, `b04a2d6`, `8f689e1`). The app was not re-run after each merge; the fresh-clone test (Part 3) ran it on `main` after #46, and #48 changed docs only.
 
 ---
 
