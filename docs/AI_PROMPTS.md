@@ -346,3 +346,9 @@ Brief to the reviewing agents (abridged): judge the decoder's answers strictly f
     Yes, lets open the cp2-design-rationale first
 
 Answers given through Claude's multiple-choice questions: the report goes in `docs/cp2/`; on Nov 22 the two used it together, P1 as contributor and P2 as requester, on the real model; the Nov 8 mockups were the design canvas, and both were CP1 interviewees; Benedict ran both sessions; on Nov 22 "they like the workflow, but struggle with understanding how it work at first. But after I explain they understand it fine. They also request for the file upload feature since their research notes are spread out all over the place".
+
+Update after 李原誌's review of #47 (same day): Claude checked his seven points against the `fix/encoder-short-records` branch (#46, which includes #44): the case files, run `2026-11-29-0027`, `fail_then_fix_encoder.md` cycles 4 and 5, and `encoder/service.py`. It then updated §1.1, the fixed and open failures, the encoder times and the test count in the report, and the `MAX_QUESTIONS` lines and §5 in the design rationale. These facts hold only once #44 and #46 are merged, which the merge plan puts before this PR.
+
+    Check runnywolfs followup
+
+    Start 47 edits first

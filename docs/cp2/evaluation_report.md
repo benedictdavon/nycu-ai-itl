@@ -8,12 +8,12 @@ This is the interim summary of our evaluation evidence at CP2 (CP2 item 3). The 
 
 ### 1.1 Prompt test suite (the AI's behaviour)
 
-13 cases, run against the model we use (Qwen3-4B Q8_0 on the team's `llama-server`, temperature 0). The cases are in `backend/prompt_suite/cases/`, the runner is `backend/prompt_suite/run.py`, and every run's results are kept in [prompt_suite/results/](prompt_suite/results/). Properties are checked in code where possible; the rest are judged by hand.
+16 cases, run against the model we use (Qwen3-4B Q8_0 on the team's `llama-server`, temperature 0). The cases are in `backend/prompt_suite/cases/`, the runner is `backend/prompt_suite/run.py`, and every run's results are kept in [prompt_suite/results/](prompt_suite/results/). Properties are checked in code where possible; the rest are judged by hand.
 
 | Part | Cases | Latest run | Automatic checks | Judged by hand |
 |---|---|---|---|---|
 | Decoder (answers) | 7: typical question, invented amount, no relevant record, two hint-mode cases, a record about a different case, a question only a saved discussion answers | [2026-11-22 14:45](prompt_suite/results/2026-11-22-1445.md) | 6 of 7 pass | 4 of 5 pass (independent review) |
-| Encoder (drafts) | 6: complete record, record full of values, change with no written reason, unclear record, every question skipped, saved discussion | [2026-11-22 21:05](prompt_suite/results/2026-11-22-2105.md) | 4 of 6 pass | 2 of 3 pass (李原誌) |
+| Encoder (drafts) | 9: complete record, record full of values, change with no written reason, unclear record, every question skipped, saved discussion, an answer that contradicts the record, a short record with no SOP, a short note with only results | [2026-11-29 00:27](prompt_suite/results/2026-11-29-0027.md) | 6 of 9 pass | 1 of 5 pass (李原誌) |
 
 **Failures found and fixed** (fail-then-fix cycles, [decoder](prompt_suite/fail_then_fix.md), [encoder](prompt_suite/fail_then_fix_encoder.md)):
 
@@ -21,23 +21,26 @@ This is the interim summary of our evaluation evidence at CP2 (CP2 item 3). The 
 - The decoder wrote "the plasmid amount was **increased** to 50 ng" when the record gives only one value: an invented change, the failure 04 §4 is about. Fixed in the prompt.
 - The encoder repeated questions, copied the prompt's example question, and guessed reasons ("to improve efficiency") that the record does not state. Fixed in code and in the prompt.
 - The encoder listed the person who only asked a question in a saved discussion as a contributor. A prompt rule did not stop it, so the rule is now in code.
+- An answer that contradicted the record was dropped without a word: the draft kept one value and the contributor never saw the other (#39). Now, in code, an answer the draft does not use is kept as a gap, so the contributor sees both.
+- On short records, the encoder listed results (a count, a mass, how long something took) as changes to a protocol (#40). Fixed in the prompt.
 
 **Failures still open** (kept failing in the suite on purpose, so a later prompt or model can be checked against them):
 
 - `competent-hint`: in hint mode, the decoder can give away a fix that is an added step ("adding an extra cold wash improved efficiency").
-- `enc-complete`, `enc-numbers`: the encoder sometimes asks a question the record already answers.
-- `enc-no-reason` (judged): the draft for record 04 leaves out the efficiency result.
+- `enc-complete`, `enc-numbers`, `enc-short-no-sop`: the encoder sometimes asks a question the record already answers.
+- **The draft has no field for results**, so counts, sizes and before/after values are left out of it. This is three of the four judged failures in the latest run (`enc-no-reason`, `enc-answer-conflict`, `enc-short-observation`). The fix needs a `results` field in `models.py`, which every part owner must review (DECISIONS.md, "Part B: results are not changes, and short records (#40)").
+- `enc-complete` (judged): the model gave "used 50 ng plasmid" a reason the record does not state.
 - `based_on` is often left empty (DECISIONS.md, "Part B: the encoder").
 
-**Speed and output shape:** every decoder reply in the suite took 0.4–0.7 s and every encoder case 0.8–1.0 s, far under the 30 s limit in architecture §4. Every reply parsed as the required JSON shape (DECISIONS.md, "Model: Qwen3-4B Q8_0").
+**Speed and output shape:** every decoder reply in the suite took 0.4–0.7 s and every encoder case 0.6–1.1 s, far under the 30 s limit in architecture §4. Every reply parsed as the required JSON shape (DECISIONS.md, "Model: Qwen3-4B Q8_0").
 
-**What this shows:** the guards that matter most for 04 §4's safety criterion (citations, the question limit, a discussion's contributor) work in code whatever the model does. The prompt alone does not reliably control the model: every stricter prompt rule we tried for the open failures made another case worse.
+**What this shows:** the guards that matter most for 04 §4's safety criterion (citations, the question limit, a discussion's contributor, an unused answer kept as a gap) work in code whatever the model does. The prompt alone does not reliably control the model: every stricter prompt rule we tried for the open failures made another case worse.
 
-**What it does not show:** the suite uses six made-up records and one discussion. It says nothing about real lab records, longer records, or how often these failures happen in use.
+**What it does not show:** the suite uses made-up records (the six sample records and three short notes) and one discussion. It says nothing about real lab records, longer records, or how often these failures happen in use.
 
 ### 1.2 Automated tests
 
-Run with the fake model and no network on Nov 29: 87 backend tests pass (`uv run pytest -q`), and 156 frontend tests pass with 1 skipped (`npm test`). These check that the flow and the guards work, not whether users succeed.
+Run with the fake model and no network on Nov 29: 95 backend tests pass (`uv run pytest -q`), and 156 frontend tests pass with 1 skipped (`npm test`). These check that the flow and the guards work, not whether users succeed.
 
 ### 1.3 User testing sessions
 

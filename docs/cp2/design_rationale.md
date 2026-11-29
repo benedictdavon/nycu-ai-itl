@@ -70,7 +70,7 @@ This was the participants' main request, and it is also the main risk in [04 §4
 | Decision | What shaped it | Where |
 |---|---|---|
 | **The contributor's path is three visible steps**: "Record added", "Question N of at most 2", "Check the draft". | A clear flow (§1); keep the contributor's extra work small (PRODUCT.md principle 3). | `frontend/src/screens/contributor/FollowUpScreen.tsx:236`. |
-| **At most two follow-up questions, enforced in code.** A third question goes into `gaps` instead of being asked, and "Skip" is always possible. | 03 "First Version"; CP1 interviewees would share records only if it did not mean extra work (02 §3). A model that ignores the prompt still cannot ask more. | `MAX_QUESTIONS`, `backend/app/encoder/service.py:16`, `:76`. |
+| **At most two follow-up questions, enforced in code.** A third question goes into `gaps` instead of being asked, and "Skip" is always possible. | 03 "First Version"; CP1 interviewees would share records only if it did not mean extra work (02 §3). A model that ignores the prompt still cannot ask more. | `MAX_QUESTIONS`, `backend/app/encoder/service.py:18`, `:107`. |
 | **One review screen, read as proofreading, not a form.** The draft is read-only text with an "Edit" link per row; confirming opens an inline "Before you confirm" panel that lists unchecked numbers and empty gaps. | A clear flow; confirming is irreversible, so the last step says what will happen. | DECISIONS.md "Check the draft: the confirm step stays an inline panel" and "open row edits block Save and Confirm". |
 | **A draft can be confirmed with empty gaps.** | Blocking confirmation would push contributors to guess or leave records unconfirmed. | DECISIONS.md "A draft can be confirmed with empty gaps". |
 | **One inbox ("To review") instead of notifications.** | 03 left notifications open; one place to look is simpler than a second channel for CP2. | architecture.md §3 Part D. |
@@ -90,11 +90,12 @@ This was the participants' main request, and it is also the main risk in [04 §4
 
 The prompt suite showed that Qwen3-4B follows some rules only part of the time, and that adding prompt rules often made another case worse ([fail_then_fix.md](prompt_suite/fail_then_fix.md) cycle 3, [fail_then_fix_encoder.md](prompt_suite/fail_then_fix_encoder.md) cycle 3). So the design moves guards out of prompts and into code and UI wherever possible:
 
-- **Rules in code:** the citation check, the two-question limit, a discussion's contributor, dropping a question that was already asked.
+- **Rules in code:** the citation check, the two-question limit, a discussion's contributor, dropping a question that was already asked, and keeping an answer the draft does not use as a gap (#39).
 - **Checks in the UI:** the number flags and the "Before you confirm" panel catch what the model gets wrong, and the contributor reads every draft before it is searchable.
 - **Known limits we accept for CP2:**
   - Hint mode can give away a fix that is an added step (`competent-hint`). Since neither participant mentioned hint mode (§1), we keep it as it is rather than spend more prompt work on it, and a hint should be read as "where to look".
   - The encoder sometimes asks a question the record already answers. This costs the contributor one "Skip", and the question becomes a gap.
+  - The draft has no field for results (counts, sizes, before/after values), so the model leaves them out; the contributor adds them on review. A `results` field needs a change to `models.py` (#40).
   - `based_on` is often left empty; the contributor fills it in on review.
 
 ## 6. Still open
