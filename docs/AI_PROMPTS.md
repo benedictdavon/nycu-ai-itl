@@ -370,3 +370,10 @@ Update after 李原誌's review of #47 (same day): Claude checked his seven poin
     Check runnywolfs followup
 
     Start 47 edits first
+
+## Part B: #52 tried and kept as a known limit (branch `fix/encoder-troubleshooting`, 2026-12-10)
+
+- **Who:** Claude Opus 5.5 (Claude Code) added the `enc-problem-fix` case and the `troubleshooting_includes` check, reproduced #52 on the team's model server, tried seven wordings, and wrote the test, the stricter checks, fail-then-fix cycle 6, the prompt card, DECISIONS and this entry.
+- **Prompts** (translated from Chinese): "What are the next steps for CP3?" (with Benedict's CP3 plan pasted); "OK, do 52 first"; "Use D" (after Claude compared wordings on four cases); after Claude found in the full run that D made the model guess a cause, and offered a second model call or a known limit, the human chose "Record it as a known limit".
+- **Choices Claude made, for the human to check:** replacing an example that copied the case's own words, so a pass could not come from copying; the two stricter checks on existing cases; keeping the saved run of wording D (2026-12-10-1900) as evidence and listing the others only in cycle 6.
+- **Mistake, corrected:** Claude first recommended D after testing it on four cases only. The full run showed the guessed cause; the prompt was reverted before anything was committed.
