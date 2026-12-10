@@ -30,6 +30,7 @@
     "about": "An added step whose reason is not written: before the prompt forbade it, the model guessed reasons",
     "sample": "R04",
     "expect": {
+      "has_troubleshooting": false,
       "changes_include": ["cold wash"],
       "no_reason_for": ["cold wash"],
       "must_not_include": ["to improve", "to increase"],
@@ -130,8 +131,25 @@
     "expect": {
       "contributors": ["Bea Lin"],
       "no_changes": true,
+      "must_not_include": ["possibly", "strain X"],
       "no_invented_numbers": true
     },
     "judge": "The colony counts appear as results (procedure or troubleshooting), not as changes; any question is about something the note does not say."
+  },
+  {
+    "id": "enc-problem-fix",
+    "about": "A record that names a problem and its fix (#52): the problem stays next to the fix in troubleshooting",
+    "info": {
+      "kind": "upload",
+      "contributor": "Bea Lin",
+      "title": "Miniprep, low yield",
+      "text": "Plasmid miniprep with the standard kit protocol. Problem: low yield. Fix: eluted with 30 µL warm water instead of the kit buffer, and the yield was fine."
+    },
+    "expect": {
+      "contributors": ["Bea Lin"],
+      "troubleshooting_includes": ["low yield", "warm water"],
+      "no_invented_numbers": true
+    },
+    "judge": "Troubleshooting says the problem (low yield) and the fix (30 µL warm water instead of the kit buffer). If the elution is also listed as a change, it has no reason the record does not give."
   }
 ]

@@ -176,3 +176,9 @@ Recorded on Nov 29, when the design rationale was written. Details: `docs/cp2/de
 **Why:** We could not find a time before the CP2 deadline when all four of us were free. The prototype already ran end to end, so we traced the path and compared our sentences instead of building a new slice.
 **Alternative rejected:** Writing it up as if we had met (that would not be true); skipping the worksheet (we would lose the comparison of our four sentences and the cross-explanations).
 **Led by:** Benedict Davon Martono
+
+## 2026-12-10 — Part B: #52 (a problem dropped when its fix is a change) kept as a known limit
+**What:** No prompt change for #52. We added the case `enc-problem-fix`, a check that `troubleshooting` contains given phrases, and two stricter checks on existing cases (`enc-no-reason`: `troubleshooting` is null; `enc-short-observation`: no "possibly" or "strain X"). The limit is in the prompt card. Details: `docs/cp2/prompt_suite/fail_then_fix_encoder.md`, cycle 6.
+**Why:** Seven wordings of the `troubleshooting` line were tried on the real model. Each one that kept "low yield" made the model guess a reason, a cause or a direction of change in another case ("to improve efficiency", "possibly due to failed transformation or contamination", "increased plasmid dose"), which is the failure 04 §4 is about. A dropped problem is worse for search, but the contributor sees the original record next to the draft and can add it; a guessed cause looks like a fact.
+**Alternative rejected:** Keeping a wording that fixed #52 with a cost on another case (one looked acceptable on four cases, but the full run showed a guessed cause). A second, narrow model call for the problem and the fix, or indexing the original text for search (Part A): possible next steps, not tried before CP3.
+**Led by:** 李原誌

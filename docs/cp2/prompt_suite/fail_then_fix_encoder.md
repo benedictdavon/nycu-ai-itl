@@ -96,3 +96,29 @@ As with the decoder's hint mode, every stricter rule made another case worse. So
 **After** ([2026-11-29-0027](results/2026-11-29-0027.md)): the same two questions, and the draft now has the gap `How long did it take to grow the green apple? Answered "5 years", which the draft does not use`. The other cases are unchanged.
 
 The automatic check `answers_used` passed in both runs, because the gap had the "5" either way. It checks that the answer's number reaches the draft, not that the conflict is shown. Only reading the run caught this.
+
+## 6. A problem dropped when its fix is a change (`enc-problem-fix`, #52): not fixed, a known limit
+
+**Found** in the Week 13 lab, then added as the case `enc-problem-fix`: "Plasmid miniprep with the standard kit protocol. Problem: low yield. Fix: eluted with 30 µL warm water instead of the kit buffer, and the yield was fine."
+
+**Before** ([2026-12-10-1903](results/2026-12-10-1903.md), the prompt on `main`): the fix is listed under `changes` and `troubleshooting` is null. "Low yield", the problem a requester would search for, is not in the draft, and search indexes only the draft (`db.py:45`), so a search for it does not find the record. The other cases are as in run 0027: 6 of 10 pass.
+
+**Tried,** each a change to the `troubleshooting` line of `encoder/prompts/system.md` (runs not saved, except one):
+
+| Wording | `enc-problem-fix` | Other cases |
+|---|---|---|
+| + "says the problem and its fix", with an example | fixed | `enc-numbers` loses its troubleshooting |
+| + "says both", no example | only "low yield" | unchanged |
+| "the problem and what fixed it … Null only if the record names no problem" | fixed | `enc-no-reason` guesses "to improve efficiency" |
+| "the problem the record names … Null if the record names no problem" | fixed | `enc-no-reason` guesses a reason, also in `changes` |
+| "both in one or two short sentences … A fix listed in `changes` still goes here too" ([2026-12-10-1900](results/2026-12-10-1900.md)) | fixed | `enc-no-reason` gets a sentence saying nothing went wrong is stated; `enc-short-observation` guesses a cause ("possibly due to failed transformation or contamination") and copies the prompt's example procedure |
+| the same + "Never write here that something is not stated" | fixed | `enc-complete` says "increased plasmid dose" |
+| "as the record says them", without "both" | only "low yield" | `enc-no-reason` puts its results in `troubleshooting` |
+
+A sentence in `changes` instead ("If a change fixed a problem the record names, also write … in `troubleshooting`") did not fix it either.
+
+**Kept:** the prompt on `main`. Every wording that fixed #52 made the model guess a reason, a cause or a direction in another case, which is the failure 04 §4 is about. The fifth wording looked fine on four cases and was nearly accepted; only the full run showed the guessed cause in `enc-short-observation`. Run the whole suite before keeping any prompt change.
+
+**Checks added** so the next attempt is caught automatically: `troubleshooting_includes` (on `enc-problem-fix`), `has_troubleshooting: false` on `enc-no-reason`, and `must_not_include: ["possibly", "strain X"]` on `enc-short-observation`.
+
+**Not fixed, known limit:** a record's problem can be dropped when its fix is listed as a change. The contributor sees the original record next to the draft and can add it to "What went wrong, and the fix" on review. Possible next steps: a second, narrow model call that asks only for the problem and the fix when `troubleshooting` is null; or indexing the original record text for search (Part A).
