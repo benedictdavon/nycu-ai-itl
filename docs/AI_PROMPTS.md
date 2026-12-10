@@ -370,3 +370,62 @@ Update after 李原誌's review of #47 (same day): Claude checked his seven poin
     Check runnywolfs followup
 
     Start 47 edits first
+
+## Frontend first-use guidance (branch `feat/first-use-guidance`, 2026-12-10)
+
+- **Who:** Claude Opus 5.5 (Claude Code) read 03, `frontend/PRODUCT.md`, `DESIGN.md`, `SCREENS.md`, the screens and the session findings, proposed where the guidance goes and its exact wording, then, after the human approved the proposal unchanged, wrote all the code, tests, the `SCREENS.md` changes and the "Frontend: first-use guidance" entry in `docs/DECISIONS.md`. The human (benedictdavon) set the task and approved the proposal. The human reviews and tests everything before the PR.
+- **Choices Claude made, for the human to check:** the panel sits in Ask's side column (under the form at phone width), not above the form; it is a native `<details>` that stays reopenable; "closed" is kept per person, not per browser; the example question matches sample record 01; the new To review text shows when the person has confirmed no records.
+
+### Prompts
+
+    Task: add first-use guidance to the LabKnow frontend, then review it with /impeccable. Work only in Part D (`frontend/`), plus one `docs/DECISIONS.md` entry and the prompt log. Follow CLAUDE.md.
+
+    ## Why
+    In CP2 user session 2 (Nov 22), both participants "did not understand how it works" until Benedict explained it (docs/cp2/design_rationale.md §1, around line 38; docs/cp2/evaluation_report.md §1.3 and §2). The CP1 success criterion (docs/cp1/04_evaluation_plan.md §1) counts success only "without needing additional clarification". The structured user study starts Dec 10, so this change must be small, stable and merged before then. The goal: a new lab member can start using the tool without anyone explaining it.
+
+    ## Read first (before proposing anything)
+    - docs/cp1/03_interaction_design.md: what the product does. It decides; if code or other docs disagree, they are wrong.
+    - frontend/PRODUCT.md, frontend/DESIGN.md, frontend/SCREENS.md: product context, visual system, screen specs.
+    - frontend/src/screens/WhoScreen.tsx, frontend/src/screens/requester/AskScreen.tsx, frontend/src/screens/contributor/InboxScreen.tsx, frontend/src/screens/contributor/AddScreen.tsx (its "What happens next" column already exists, so reuse its pattern), frontend/src/components/Shell.tsx, and their tests.
+    - docs/cp2/design_rationale.md: why the design is the way it is.
+
+    ## Step 1: propose, then wait
+    Before you write any code, send me a short proposal:
+    - Where the guidance appears. Candidates: a short "How LabKnow works" explainer (contributors add records → the AI drafts → the contributor checks and confirms → others ask and get answers citing the records and naming who wrote them; if the records aren't enough, it helps find the right person), empty-state hints on Ask and To review, and the one-line explanation on /who.
+    - The exact wording of each piece of text.
+    - Whether it can be dismissed, and how.
+
+    Keep it minimal: plain words a biology lab member understands, no jargon like "encoder" or "M", no tour or modal library, and no new dependencies. Wait for my approval before you build.
+
+    ## Step 2: build
+    - Branch from up-to-date main: `feat/first-use-guidance`.
+    - Use the existing components and DESIGN.md tokens. It must work at phone width and meet the accessibility rules in SCREENS.md "Global".
+    - If something can be dismissed, wrap every localStorage read and write in try/catch (the app already uses the `labknow.me` key; follow that naming).
+    - Add or extend tests for the new behaviour.
+    - Run from frontend/: `npm run lint && npm run typecheck && npm test && npm run build`. Report any failure with its output; don't hide it.
+    - Add a docs/DECISIONS.md entry, "Frontend: first-use guidance": what you added, why (the session 2 finding), the alternative you rejected, and who led it (Benedict).
+    - Log the prompts that produced code or text in docs/AI_PROMPTS.md, as docs/AI_USAGE_GUIDELINES.md describes.
+
+    ## Step 3: review with /impeccable
+    Run /impeccable to critique the screens you changed (WhoScreen, AskScreen, InboxScreen, and Shell if you touched it) against frontend/DESIGN.md and PRODUCT.md. Focus on: whether a first-time user understands what to do in 30 seconds, clarity of the wording, visual hierarchy (the guidance must not crowd out the main action), phone width, and accessibility.
+
+    Report the findings as a ranked list: severity, file:line, and the proposed fix. Don't apply them yet. I'll choose which ones to fix, and you'll apply only those, rerun the checks, and show me the diff.
+
+    ## Rules
+    - Don't edit backend code, models.py, docs/cp1/, or other parts' files. If something needs them, stop and tell me.
+    - Don't push, open a PR or merge unless I ask. When I do, use .github/PULL_REQUEST_TEMPLATE.md and say which parts an AI wrote.
+    - Do only what this task asks. If you see a worthwhile extra, suggest it instead of building it.
+
+    try again
+
+    Approve
+
+Review and fixes: Claude ran `/impeccable critique` on the changed screens (a design-review agent and a detector agent, both Claude Opus 5.5) and reported eight ranked findings. The human chose to fix all eight in order; Claude applied them (wording on /who, the panel and To review; a line for an empty lab; the panel starts closed after a question; a heading in the panel; focus-ring padding; the `aria-describedby` order), with tests.
+
+    Start from finding one, fix it one by one
+
+Second review and fixes: the human asked Claude (Claude Opus 5.5, `/impeccable`) to review the working tree against the same rules, without editing. Claude ran the checks, looked at /who, /ask and /inbox in a browser on an empty database and with the sample records, and reported eleven ranked findings (no P0 or P1). Claude then planned a fix for each, with the exact new wording, and after the human approved the plan and the wording, applied it: "draft summary" and "names the labmate each record came from" in the panel, /who and To review; the empty-lab line moved to right after the "Not enough in the records" banner; a 44px tap area for the panel's "Add a record" link; the error shown before the example question on Ask; To review no longer treats someone as new when their confirmed records fail to load; less side padding on the panel's card; tests for each; and the matching `SCREENS.md` and `DECISIONS.md` updates.
+
+    Plan the fix for all that
+
+    Implement it all one by one, and after finish review your work based om your olan. Yes step 1 and 9 is fine

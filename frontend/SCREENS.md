@@ -25,7 +25,7 @@ Items marked **[needs API]** depend on a change listed in [Needs from other part
 
 - **Data:** `GET /api/members` → `string[]` (Part D adds it, reading `samples/members.json`).
 - **Content:**
-  - Display heading "Who are you?" and a one-line explanation.
+  - Display heading "Who are you?" and a short explanation: "LabKnow answers lab questions from experiment records that your labmates have confirmed. Each answer names the labmate each record came from. Pick your name to start. Your name goes on the records you add. There are no passwords."
   - One large row per member: initials avatar plus name. The last-used name is highlighted.
 - **Action:** picking a name saves it and goes to `/ask` (always `/ask`, whoever is picked).
 - **States:** loading (skeleton rows); error ("Couldn't load the member list" plus Try again).
@@ -120,7 +120,9 @@ This screen is for proofreading the draft, not filling in a form.
     - The row opens `/review/{id}`.
   - **Confirmed by you:** a list linking to `/records/{id}`.
 - **Badge** in the header = pending questions + drafts.
-- **Empty:** "You're all caught up. Questions and drafts show up here when you add a record or when someone saves a discussion they had with you", plus "Add a record".
+- **Empty:** "Add a record" plus one of two texts:
+  - **Nothing confirmed by you yet** (a new person; not shown if your confirmed records couldn't be loaded): "Nothing to review yet. When you add a record, LabKnow writes a draft summary of it and puts it here for you to check and confirm. If a labmate asks you something in person and saves your answer in LabKnow, it also comes here for you to check."
+  - **Otherwise:** "You're all caught up. Questions and drafts show up here when you add a record or when someone saves a discussion they had with you".
 
 ## 6. Ask: `/ask` (boards: Requester: answered; Ask at phone width)
 
@@ -128,7 +130,7 @@ This screen is for proofreading the draft, not filling in a form.
   - **Asking:** "You're asking Alex Chen", with "Save the answer" (→ `/discussions/new` prefilled) and "Not solved" (→ the help step with that person left out).
   - **Waiting:** "Saved. Waiting for Dana Huang to confirm it." It is removed once a confirmed record exists for it. Before timestamps exist, check `GET /api/records?status=confirmed&contributor=X` for a matching question.
 - **Form:**
-  - The question (min 3 characters) and the "Hints first" switch (`role="switch"`) with its description. Hint mode is chosen **before** asking.
+  - The question (min 3 characters), with the example under it: "For example: “How much plasmid did Alex use to transform strain X?”", and the "Hints first" switch (`role="switch"`) with its description. Hint mode is chosen **before** asking.
   - "Ask" sends `POST /api/ask` `{question, requester: me, hint_mode}` → `AskResponse`. While waiting, show the waiting card.
 - **Answered, full** (`answer.kind == "answered"`, `hint_mode` false):
   - Heading "Answer", plus "From N confirmed records by {contributors}. Each fact links to the record it came from."
@@ -141,11 +143,13 @@ This screen is for proofreading the draft, not filling in a form.
   - The hints from `answer.text` with no source markers, and source cards without links ("Links to the record appear with the full answer").
   - "Show the full answer" re-sends with `hint_mode: false` and shows the waiting card ("Asks again, up to 30 seconds").
 - **Not enough** (`answer.kind == "insufficient"`): see screen 7, on the same route.
-- **Empty search history / first use:** just the form. If no records are confirmed yet, the answer says so (Part C), and the page offers "Add a record".
+- **How LabKnow works** (side column, whenever no sources are shown; below the form at phone width): a `<details>` panel with the whole flow in four numbered steps (the "What happens next" list from Add a record) and a link to "Add a record". Open until this person closes it; who closed it is kept in `localStorage` (`labknow.howItWorksClosed`, a list of names, since labmates share a computer). The summary line stays, so it can be opened again. Once something has been asked, it starts closed (not saved), so it doesn't compete with the answer.
+- **First use:** the form and the panel above. If no records are confirmed yet, the answer says so (Part C), and the page adds "No one in the lab has confirmed a record yet." and "Add a record" right after the "Not enough in the records" banner (screen 7).
 
 ## 7. Not enough in the records: `/ask` with an insufficient answer (board: Requester: not enough in the records)
 
 - **Banner:** a tape label "Not enough in the records" plus a headline that names what isn't explained.
+- **Empty lab** (no confirmed records at all): right after the banner, "No one in the lab has confirmed a record yet." and "Add a record".
 - **Body:** "What the records do say" (the answer text, with source markers), and "What's uncertain" (`answer.uncertainties`).
 - **"Want to ask a person?"**
   - The line "LabKnow won't contact anyone for you".

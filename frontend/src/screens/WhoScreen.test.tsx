@@ -23,6 +23,20 @@ describe("WhoScreen", () => {
     expect(screen.getByRole("button", { name: "Prof. Evan Lee" })).toBeInTheDocument();
   });
 
+  it("says in one line what LabKnow does", async () => {
+    stubApi({
+      "/api/members": () => jsonResponse(200, MEMBERS),
+      "/api/records": () => jsonResponse(200, []),
+    });
+
+    renderApp("/who");
+
+    expect(
+      screen.getByText(/LabKnow answers lab questions from experiment records that your labmates have confirmed/),
+    ).toBeInTheDocument();
+    await screen.findByRole("button", { name: "Alex Chen" });
+  });
+
   it("marks the last-used name with a visible note", async () => {
     localStorage.setItem("labknow.me", "Bea Lin");
     stubApi({
