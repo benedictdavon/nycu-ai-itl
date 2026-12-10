@@ -14,6 +14,7 @@
     "changes": [
       {"what": "Lysis step extended from 2 to 5 minutes", "reason": "low yield"}
     ],
+    "results": ["Yield about 20 ng per microliter and a weak band on the gel before the change", "Yield about 80 ng per microliter after the change"],
     "troubleshooting": "Low yield, about 20 ng per microliter. Fixed by a longer lysis step of 5 minutes.",
     "gaps": []
   }

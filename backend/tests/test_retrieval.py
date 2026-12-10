@@ -37,6 +37,14 @@ def test_changes_and_reasons_are_searchable(conn: sqlite3.Connection) -> None:
     assert [hit.record.id for hit in retrieval.search(conn, "clumping")] == [record_id]
 
 
+def test_results_are_stored_and_searchable(conn: sqlite3.Connection) -> None:
+    draft = TRANSFORMATION.model_copy(update={"results": ["About 300 colonies per plate"]})
+    record_id = _add(conn, draft)
+    hits = retrieval.search(conn, "How many colonies?")
+    assert [hit.record.id for hit in hits] == [record_id]
+    assert hits[0].record.results == ["About 300 colonies per plate"]
+
+
 def test_drafts_are_not_searchable(conn: sqlite3.Connection) -> None:
     _add(conn, TRANSFORMATION, confirm=False)
     assert retrieval.search(conn, "transformation") == []

@@ -14,6 +14,7 @@
     "changes": [
       {"what": "Elution with 50 C water instead of room-temperature buffer", "reason": "low recovery"}
     ],
+    "results": ["Recovery about 40 percent with room-temperature buffer", "Recovery about 70 percent with 50 C water"],
     "troubleshooting": "Recovery about 40 percent with room-temperature buffer. Warm water elution raised it to about 70 percent.",
     "gaps": []
   }

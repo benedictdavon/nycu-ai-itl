@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS records (
 -- Full-text index over confirmed M only (architecture.md §4). rowid = records.id.
 -- Filled by index_record() when a record is confirmed; drafts are never in it.
 CREATE VIRTUAL TABLE IF NOT EXISTS records_fts USING fts5(
-  procedure, based_on, changes, troubleshooting, project_tags, contributors,
+  procedure, based_on, changes, results, troubleshooting, project_tags, contributors,
   tokenize = 'porter unicode61'
 );
 -- Every question and its answer, as evidence for the evaluation (04 §3).
@@ -77,13 +77,14 @@ class OutdatedDatabaseError(RuntimeError):
 def init_db(conn: sqlite3.Connection) -> None:
     """Create the tables if they do not exist (idempotent).
 
-    Raises OutdatedDatabaseError for a database made before `records.first_draft` existed:
-    CREATE TABLE IF NOT EXISTS does not add columns, and its confirmed records would also be
-    missing from the search index.
+    Raises OutdatedDatabaseError for a database made before `records.first_draft` or
+    `records_fts.results` (#49) existed: CREATE TABLE IF NOT EXISTS does not add columns, and
+    its confirmed records would also be missing from the search index or indexed without results.
     """
     conn.executescript(SCHEMA)
     columns = {row["name"] for row in conn.execute("PRAGMA table_info(records)")}
-    if "first_draft" not in columns:
+    fts_columns = {row["name"] for row in conn.execute("PRAGMA table_info(records_fts)")}
+    if "first_draft" not in columns or "results" not in fts_columns:
         raise OutdatedDatabaseError(
             "The database file was made by an older version of LabKnow. Delete it"
             " (by default data/app.sqlite3; it holds only test data) and start again."
@@ -250,13 +251,14 @@ def index_record(conn: sqlite3.Connection, record: Record) -> None:
     changes = " ".join(f"{c.what}. {c.reason or ''}" for c in record.changes)
     conn.execute("DELETE FROM records_fts WHERE rowid = ?", (record.id,))
     conn.execute(
-        "INSERT INTO records_fts (rowid, procedure, based_on, changes, troubleshooting,"
-        " project_tags, contributors) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO records_fts (rowid, procedure, based_on, changes, results, troubleshooting,"
+        " project_tags, contributors) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         (
             record.id,
             record.procedure,
             record.based_on or "",
             changes,
+            " ".join(record.results),
             record.troubleshooting or "",
             " ".join(record.project_tags),
             " ".join(record.contributors),

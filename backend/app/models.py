@@ -30,6 +30,7 @@ class RecordDraft(BaseModel):
     contributors: list[str] = Field(min_length=1)
     project_tags: list[str] = []
     changes: list[Change] = []
+    results: list[str] = []  # what was measured or seen: a count, a size, before/after (#49)
     troubleshooting: str | None = None
     gaps: list[str] = []
 
