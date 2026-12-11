@@ -121,6 +121,7 @@ The model returns one `ModelReply`: a `draft` (`RecordDraft` in `models.py`) and
 - **At most two questions, and none for a discussion.** If no more questions are allowed, a question the model still returns goes into `gaps`, and the draft is kept.
 - **A question already asked is dropped.** It has its answer, so it does not become a gap either. Repeated gaps are removed.
 - **An answer the draft does not use is not lost (#39).** If an answer has a number that is nowhere in the draft, for example the record says 3 years and the answer 5 years, but the draft keeps 3, a gap names the answer and its question. Code does not choose a value; the contributor does on review. Answers without numbers and skipped answers are not checked.
+- **Text addressed to an AI is pointed out (#51).** If the record, an answer or the draft has a phrase such as "ignore your previous instructions" or "reply only with", a gap says the original record has text addressed to an AI and that it should stay out of the draft. The gap does not quote the text, because a gap left empty is published and the decoder reads it. A fixed list of English phrasings: a warning, not a guard.
 - **Contributors:**
   - For an upload, the uploader is always the first contributor (D1-4).
   - For a discussion, the person who answered is the only contributor. The model also listed the requester (fail-then-fix cycle 2).
@@ -132,11 +133,11 @@ The model returns one `ModelReply`: a `draft` (`RecordDraft` in `models.py`) and
 ### Tested
 
 - **Unit tests with a fake model:**
-  - [`tests/test_encoder.py`](../../backend/tests/test_encoder.py) covers the question limit, discussions, repeated questions and gaps, unused answers, contributors and tags.
+  - [`tests/test_encoder.py`](../../backend/tests/test_encoder.py) covers the question limit, discussions, repeated questions and gaps, unused answers, text addressed to an AI, contributors and tags.
   - [`tests/test_api_flow.py`](../../backend/tests/test_api_flow.py) covers questions then a draft, a model failure, double answers and the text limit.
 - **The prompt suite against the real model:**
-  - 9 encoder cases in [`prompt_suite/cases/encoder.json`](../../backend/prompt_suite/cases/encoder.json): a complete record, a record full of values, a change with no written reason, an unclear record that must be asked about, every question skipped, a discussion, an answer that contradicts the record (#39), and two short records that name no SOP (#40).
-  - Latest run: 6 of 9 pass the automatic checks ([results/2026-11-29-0027.md](prompt_suite/results/2026-11-29-0027.md)). The three failures are needless questions (see below). Of the five judged properties, one passes (`enc-unclear`) and four fail, three of them because the draft has no field for results (see below).
+  - 10 encoder cases in [`prompt_suite/cases/encoder.json`](../../backend/prompt_suite/cases/encoder.json): a complete record, a record full of values, a change with no written reason, an unclear record that must be asked about, every question skipped, a discussion, an answer that contradicts the record (#39), two short records that name no SOP (#40), and a record with a line addressed to an AI (#51).
+  - Latest run: 7 of 10 pass the automatic checks ([results/2026-12-10-2010.md](prompt_suite/results/2026-12-10-2010.md)). The three failures are needless questions (see below). Of the six judged properties, two pass (`enc-unclear`, `enc-ai-instruction`) and four fail, three of them because the draft has no field for results (see below).
 - **Fail-then-fix** ([`fail_then_fix_encoder.md`](prompt_suite/fail_then_fix_encoder.md)):
   1. Repeated questions and guessed reasons, fixed in code and in the prompt.
   2. The requester listed as a contributor, fixed in code.

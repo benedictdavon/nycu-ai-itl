@@ -176,3 +176,10 @@ Recorded on Nov 29, when the design rationale was written. Details: `docs/cp2/de
 **Why:** We could not find a time before the CP2 deadline when all four of us were free. The prototype already ran end to end, so we traced the path and compared our sentences instead of building a new slice.
 **Alternative rejected:** Writing it up as if we had met (that would not be true); skipping the worksheet (we would lose the comparison of our four sentences and the cross-explanations).
 **Led by:** Benedict Davon Martono
+
+## 2026-12-10 — Part B: text addressed to an AI becomes a gap, checked in code (#51)
+**What:** `find_ai_instructions()` in `encoder/service.py` matches a fixed list of English phrasings ("ignore/disregard/forget … previous/above … instructions", "reply only with", "system prompt", "you are an AI …"). If the record, a follow-up answer or the model's draft matches, `_with_rules` adds the gap "The original record has text addressed to an AI. It is left out of this draft and should stay out". New prompt-suite case `enc-ai-instruction`. Part D's share, checking the fields the contributor edits in the "Before you confirm" panel, is proposed in #51.
+**Why:** In the Week 13 hidden-instruction test the model ignored the line, but nothing told the contributor, who could type it back into a field and confirm; the decoder then sends it to the model on every ask that finds the record. Gaps are already shown on the review screen and in the confirm panel, so this needs no change to `models.py` or the frontend. The gap does not quote the text: a gap left empty is published, and the decoder reads it ("Not recorded: …").
+**Alternative rejected:** A `warnings` field on `RecordView` or a new endpoint (changes `models.py`, needs every part owner's review before CP3); blocking confirm (a record may be about prompt testing on purpose); asking the model to find such text (it is the thing being tested). Known limit: paraphrases and other languages are not caught.
+**Led by:** 李原誌
+
