@@ -370,3 +370,10 @@ Update after 李原誌's review of #47 (same day): Claude checked his seven poin
     Check runnywolfs followup
 
     Start 47 edits first
+
+## Part B: text addressed to an AI becomes a gap (branch `feat/encoder-ai-instructions`, #51, 2026-12-10)
+
+- **Who:** Claude Opus 5.5 (Claude Code) read the encoder, the decoder and the frontend's number check, proposed the split between Part B and Part D in a comment for #51, and wrote `find_ai_instructions`, the gap in `_with_rules`, the tests, the prompt-suite case, the prompt card, DECISIONS and this entry.
+- **Prompts** (translated from Chinese): "OK, next step" (after Claude suggested #51 as the next code PR); "OK" (to the #51 comment and to starting part 1).
+- **Choices Claude made, for the human to check:** the phrase list and its limits; checking the answers and the draft as well as the record; a gap that does not quote the text, because gaps reach the decoder; no change to `models.py`.
+
