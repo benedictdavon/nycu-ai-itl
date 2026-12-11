@@ -25,6 +25,8 @@ export type RecordDraft = {
   contributors: string[];
   project_tags: string[];
   changes: Change[];
+  /** What was measured or seen: a count, a size, before/after (#49). Not edited on Check the draft. */
+  results: string[];
   troubleshooting: string | null;
   gaps: string[];
 };

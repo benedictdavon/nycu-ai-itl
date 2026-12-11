@@ -37,6 +37,7 @@ const FIELD_LABELS: Record<string, string> = {
   contributors: "Contributors",
   project_tags: "Project tags",
   changes: "Changes from the SOP",
+  results: "Results",
   troubleshooting: "What went wrong, and the fix",
   gaps: "Not in your record",
 };
@@ -453,6 +454,27 @@ function DraftReview({ record, info, followUps }: Loaded) {
             />
           </div>
         </section>
+
+        <TextRow
+          label="Results"
+          optional
+          multiline
+          hint="One result per line"
+          value={working.results.join("\n")}
+          emptyText="Nothing recorded"
+          onSave={(value) =>
+            edit((current) => ({
+              ...current,
+              results: value
+                .split("\n")
+                .map((line) => line.trim())
+                .filter((line) => line !== ""),
+            }))
+          }
+          onEditingChange={(open) => setRowOpen("results", open)}
+          blockedMessage={blockedMessage}
+          {...numberProps("results")}
+        />
 
         <TextRow
           label="What went wrong, and the fix"

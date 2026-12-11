@@ -34,6 +34,17 @@ describe("Record view", () => {
     expect(screen.queryByRole("link", { name: "Check the draft" })).not.toBeInTheDocument();
   });
 
+  it("lists the results (#49)", async () => {
+    vi.mocked(getRecord).mockResolvedValue({
+      record: { ...SOURCE, results: ["Few colonies with the SOP wash volume"] },
+      info: INFO,
+    });
+    renderApp("/records/1");
+
+    expect(await screen.findByRole("heading", { name: "Results" })).toBeInTheDocument();
+    expect(screen.getByText("Few colonies with the SOP wash volume")).toBeInTheDocument();
+  });
+
   it("says there is no file to download for pasted text", async () => {
     vi.mocked(getRecord).mockResolvedValue({ record: SOURCE, info: { ...INFO, has_file: false } });
     renderApp("/records/1");

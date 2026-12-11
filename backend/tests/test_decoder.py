@@ -93,11 +93,41 @@ def test_answer_sends_records_and_runs_the_check() -> None:
     assert result.contributors == ["Bea Lin", "Alex Chen"]
 
 
-def test_hint_mode_adds_the_hint_instructions() -> None:
+def test_results_are_sent_to_the_model_but_not_for_a_hint() -> None:
+    """#49: a result must reach the model, or it cannot answer from it. A hint leaves results
+    out: "Normal colonies with the doubled wash volume" gives the fix away (case clump-hint)."""
     fake = _fake()
+    record = HITS[0].record.model_copy(update={"results": ["Yield about 20 ng per microliter"]})
+    hits = [Hit(record=record, score=1.0)]
     fake.queue(Answer(kind="insufficient", text="x").model_dump_json())
-    answer("q", HITS, hint_mode=True)
-    assert "Hint mode is on" in fake.calls[0][0]
+    answer("why low yield?", hits, hint_mode=False)
+    assert "Result (what was measured or seen): Yield about 20" in fake.calls[0][1]
+    cited = Answer(kind="answered", text="x", cited_record_ids=[1]).model_dump_json()
+    fake.queue(cited)  # the full answer, asked first in hint mode
+    fake.queue(cited)  # the hint
+    answer("why low yield?", hits, hint_mode=True)
+    assert "Result" in fake.calls[1][1] and "Result" not in fake.calls[2][1]
+
+
+def test_hint_mode_asks_the_full_answer_first_then_the_hint() -> None:
+    fake = _fake()
+    fake.queue(Answer(kind="answered", text="full", cited_record_ids=[1]).model_dump_json())
+    fake.queue(Answer(kind="answered", text="hint", cited_record_ids=[1]).model_dump_json())
+    result = answer("q", HITS, hint_mode=True)
+    assert "Hint mode is on" not in fake.calls[0][0]
+    assert "Hint mode is on" in fake.calls[1][0]
+    assert result.text == "hint"
+    # Demo record M5: the hint sees only the records the full answer cited.
+    assert "[id 1]" in fake.calls[1][1] and "[id 2]" not in fake.calls[1][1]
+
+
+def test_no_hint_when_the_records_are_not_enough() -> None:
+    """Demo record L6: the hint pointed to a record the full answer then called not enough."""
+    fake = _fake()
+    fake.queue(Answer(kind="insufficient", text="The record has no steps.").model_dump_json())
+    result = answer("q", HITS, hint_mode=True)
+    assert result.kind == "insufficient" and result.text == "The record has no steps."
+    assert len(fake.calls) == 1  # no hint was asked for
 
 
 def test_fake_backend_cites_the_top_hit_when_nothing_is_queued() -> None:

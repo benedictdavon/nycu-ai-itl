@@ -75,6 +75,14 @@ def test_a_discussion_never_asks() -> None:
     assert result.draft.gaps == ["Which kit?"]
     assert result.draft.contributors == [ALEX]  # not "Bea Lin", whom the model named
     assert "No more questions" in fake.calls[0][0]
+    assert "Kind: a saved discussion" in fake.calls[0][1]  # the model cannot tell otherwise
+
+
+def test_an_upload_does_not_say_discussion() -> None:
+    fake = _fake()
+    fake.queue(_reply())
+    encode(UPLOAD, [])
+    assert "Kind:" not in fake.calls[0][1]
 
 
 def test_uploader_and_tags_are_kept() -> None:
@@ -129,7 +137,21 @@ def test_used_skipped_and_wordy_answers_add_no_gap() -> None:
     assert draft is not None and draft.gaps == []
     _fake().queue(_reply())
     draft = encode(UPLOAD, [FollowUp(question="Which kit?", answer="The usual one")]).draft
-    assert draft is not None and draft.gaps == []  # no number: not checked
+    assert draft is not None and draft.gaps == []  # only filler words: not checked
+
+
+def test_an_answer_in_words_the_draft_drops_becomes_a_gap() -> None:
+    """Demo record L1: the model dropped "Yes, LB with ampicillin." from the draft."""
+    _fake().queue(_reply(procedure="Glycerol stock of strain X"))
+    asked = [FollowUp(question="Which medium?", answer="Yes, LB with ampicillin.")]
+    draft = encode(UPLOAD, asked).draft
+    assert draft is not None
+    assert draft.gaps == [
+        'Which medium? Answered "Yes, LB with ampicillin.", which the draft does not use'
+    ]
+    _fake().queue(_reply(procedure="Glycerol stock from a culture in LB with ampicillin"))
+    draft = encode(UPLOAD, asked).draft
+    assert draft is not None and draft.gaps == []  # one of its words is in the draft: used
 
 
 def test_a_number_only_in_a_gap_is_not_used() -> None:

@@ -37,6 +37,7 @@ function record(overrides: Partial<RecordDraft> & { status?: string } = {}) {
     contributors: ["Alex Chen"],
     project_tags: [],
     changes: [{ what: "Recovery 1 h at 37 °C", reason: null }],
+    results: ["Few colonies with the SOP wash volume"],
     troubleshooting: null,
     gaps: [],
     ...overrides,
@@ -216,8 +217,19 @@ describe("Check the draft: confirm", () => {
     const saved = calls.find((call) => call.method === "PUT")?.body as RecordDraft;
     expect(saved.procedure).toBe("Transformation of strain X, v2");
     expect(Object.keys(saved).sort()).toEqual(
-      ["procedure", "based_on", "contributors", "project_tags", "changes", "troubleshooting", "gaps"].sort(),
+      [
+        "procedure",
+        "based_on",
+        "contributors",
+        "project_tags",
+        "changes",
+        "results",
+        "troubleshooting",
+        "gaps",
+      ].sort(),
     );
+    // The page does not show results, but saving must not wipe them (#49).
+    expect(saved.results).toEqual(["Few colonies with the SOP wash volume"]);
     expect(screen.getByRole("status")).toHaveTextContent("Record confirmed");
     expect(screen.getByRole("status")).toHaveTextContent("Labmates can find it when they ask.");
   });
@@ -557,9 +569,11 @@ describe("Check the draft: layout", () => {
     renderAt();
 
     expect(await screen.findByRole("heading", { level: 1, name: "Check the draft" })).toBeInTheDocument();
-    for (const label of ["Procedure", "Based on", "Contributors", "Project tags", "Changes from the SOP"]) {
+    for (const label of ["Procedure", "Based on", "Contributors", "Project tags", "Changes from the SOP", "Results"]) {
       expect(screen.getByRole("heading", { level: 2, name: label })).toBeInTheDocument();
     }
+    // #49: the contributor sees the results before confirming them.
+    expect(screen.getByText("Few colonies with the SOP wash volume")).toBeInTheDocument();
   });
 
   it("keeps the progress header when the lead link jumps to the original record", async () => {

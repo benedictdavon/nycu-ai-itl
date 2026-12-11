@@ -21,6 +21,13 @@ MAX_QUESTIONS = 2  # D2-3b: at most two follow-up questions per record
 MAX_TEXT_CHARS = 12_000
 SKIPPED = "I don't know"  # what the Follow-up screen sends for "Skip"
 NUMBER = re.compile(r"\d+(?:\.\d+)?")
+WORD = re.compile(r"[a-z][a-z-]{2,}")  # three letters or more: "LB" alone is not checked
+# Words that say nothing new about the lab work, so an answer made only of them is not
+# checked: "No, same as the SOP." only confirms the protocol.
+FILLER = set(
+    "yes the and with was were for from that this used use did not but all one our usual same"
+    " before after about sop protocol change changed unchanged none nothing".split()
+)
 
 
 class ModelReply(BaseModel):
@@ -40,6 +47,10 @@ def _same(text: str) -> str:
 
 def _format_info(info: Info, follow_ups: list[FollowUp]) -> str:
     lines = [f"Contributor (uploader): {info.contributor}", f"Title: {info.title}"]
+    if info.kind == "discussion":  # the model cannot tell otherwise (demo record L5)
+        lines.append(
+            "Kind: a saved discussion. The title is the question; the record is the answer."
+        )
     if info.project_tags:
         lines.append(f"Project tags: {', '.join(info.project_tags)}")
     lines += ["", "Record:", info.text]
@@ -50,22 +61,33 @@ def _format_info(info: Info, follow_ups: list[FollowUp]) -> str:
 
 
 def _unused_answers(draft: RecordDraft, follow_ups: list[FollowUp]) -> list[str]:
-    """A gap for each answer with a number the draft does not have (#39).
+    """A gap for each answer the draft does not use (#39, demo L1).
 
-    The model can keep the record's value and drop an answer that says otherwise ("3 years"
-    in the record, "5 years" in the answer). Code cannot tell which value is right, so the
-    contributor sees both on the review screen. Answers without numbers are not checked.
+    An answer with numbers is unused if one of its numbers is missing from the draft: the
+    model can keep the record's value and drop an answer that says otherwise ("3 years" in
+    the record, "5 years" in the answer). Code cannot tell which value is right, so the
+    contributor sees both on the review screen. An answer without numbers is unused if none
+    of its words (three letters or more, not in FILLER) is in the draft: the model dropped
+    "Yes, LB with ampicillin." because no field fits a culture medium (demo record L1).
 
     The gap is published if left empty, and becomes the change "{gap}: {answer}" if filled in
     (frontend draft.ts), so it reads as a fact and has no final period.
     """
     # Not the gaps: a gap is a question, and "What was the result of the 5-year growth?" does
     # not use the answer "5 years" (prompt suite run 2026-11-29-0023).
-    used = set(NUMBER.findall(draft.model_dump_json(exclude={"gaps"})))
+    text = draft.model_dump_json(exclude={"gaps"}).lower()
+    used = set(NUMBER.findall(text))
     gaps = []
     for follow_up in follow_ups:
         answer = (follow_up.answer or "").strip()
-        if answer == SKIPPED or set(NUMBER.findall(answer)) <= used:
+        if answer == SKIPPED:
+            continue
+        numbers = set(NUMBER.findall(answer))
+        words = {w for w in WORD.findall(answer.lower()) if w not in FILLER}
+        if numbers:
+            if numbers <= used:
+                continue
+        elif not words or any(word in text for word in words):
             continue
         gaps.append(
             f'{follow_up.question.strip()} Answered "{answer}", which the draft does not use'

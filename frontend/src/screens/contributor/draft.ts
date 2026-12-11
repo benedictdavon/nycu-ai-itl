@@ -14,6 +14,8 @@ export type Working = {
   contributors: string[];
   project_tags: string[];
   changes: WorkingChange[];
+  /** What was measured or seen, one per entry (#49). */
+  results: string[];
   troubleshooting: string | null;
   gaps: string[];
   /** One answer per entry in `gaps`; "" when the gap is still empty. */
@@ -36,6 +38,7 @@ export function toWorking(draft: RecordDraft, nextKey: number): Working {
       what: change.what,
       reason: change.reason,
     })),
+    results: [...draft.results],
     troubleshooting: draft.troubleshooting,
     gaps: [...draft.gaps],
     gapAnswers: draft.gaps.map(() => ""),
@@ -52,6 +55,7 @@ export function toDraft(working: Working): RecordDraft {
     contributors: working.contributors,
     project_tags: working.project_tags,
     changes: working.changes.map(({ what, reason }) => ({ what, reason })),
+    results: working.results,
     troubleshooting: working.troubleshooting,
     gaps: working.gaps,
   };
@@ -79,6 +83,7 @@ export function buildDraft(draft: RecordDraft, gapAnswers: string[]): RecordDraf
     contributors: draft.contributors,
     project_tags: draft.project_tags,
     changes,
+    results: draft.results,
     troubleshooting: draft.troubleshooting,
     gaps,
   };
@@ -100,6 +105,7 @@ export function draftRows(working: Working): DraftRow[] {
       id: `change-${change.key}`,
       texts: [change.what, change.reason ?? ""],
     })),
+    { id: "results", texts: working.results },
     { id: "troubleshooting", texts: [working.troubleshooting ?? ""] },
     ...working.gaps.map((_, index) => ({
       id: `gap-${index}`,
@@ -175,6 +181,7 @@ export function removeNumber(working: Working, numberText: string): Working {
       what: strip(change.what),
       reason: stripOptional(change.reason),
     })),
+    results: working.results.map((result) => strip(result)).filter((result) => result !== ""),
     troubleshooting: stripOptional(working.troubleshooting),
     gapAnswers: working.gapAnswers.map((answer) => strip(answer)),
     edited: true,

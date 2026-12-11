@@ -139,6 +139,17 @@ export default function RecordScreen() {
         </section>
       )}
 
+      {record.results.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="type-headline text-bench-ink">Results</h2>
+          <ul className="list-disc pl-5 type-body text-bench-ink">
+            {record.results.map((result, index) => (
+              <li key={`${index}-${result}`}>{result}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {record.troubleshooting !== null && (
         <section className="flex flex-col gap-3">
           <h2 className="type-headline text-bench-ink">What went wrong, and the fix</h2>
