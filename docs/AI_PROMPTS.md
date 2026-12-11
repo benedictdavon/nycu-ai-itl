@@ -370,3 +370,9 @@ Update after 李原誌's review of #47 (same day): Claude checked his seven poin
     Check runnywolfs followup
 
     Start 47 edits first
+
+## Part B: review fixes on the #49 branch (branch `feat/part-a-results-field`, 2026-12-12)
+
+- **Who:** Claude Opus 5.5 (Claude Code) reviewed the Part B changes in Tommy's commit `5924aef`, ran them, and found that the new word check in `_unused_answers` searched the draft's JSON, so field names and parts of words counted as used ("The results were fine on agar" matched the key `results`). It changed the check to whole words of the draft's values, added `test_field_names_and_parts_of_words_do_not_count_as_used` (fails before the fix), ran the encoder suite on the real model (run `2026-12-12-0155`) and updated the encoder part of the prompt card. The human (李原誌, runnywolf) read Tommy's demo record, asked for the fix, marks the judged lines and reviews and tests everything before it is pushed.
+- **Prompts** (translated from Chinese): "This is his test"; "Please fix it".
+- **Choices Claude made, for the human to check:** dropping a final "s" on both sides, so "plate" and "plates" match; letters only in a word, so "96-well" gives "well"; the new known limits in the card (reasons copied or guessed, yes/no and repeated questions).

@@ -98,13 +98,15 @@ Answer from Alex Chen: I don't know
 
 "I don't know" is what the Follow-up screen sends for "Skip". The prompt reads it as a skipped question.
 
+For a saved discussion, `_format_info()` adds the line `Kind: a saved discussion. The title is the question; the record is the answer.` after the title. Without it the model cannot tell a discussion from an upload, and it turned an answer into questions about itself (demo record L5, #49).
+
 ### Output
 
 The model returns one `ModelReply`: a `draft` (`RecordDraft` in `models.py`) and a `question` (text or null). The draft is always filled in, even when there is a question. Code then turns the reply into an `EncoderResult`: a question to ask, or the draft.
 
 ### What the prompt asks
 
-- **Fields:** one line for each field of `M`. `based_on` is the protocol, SOP or kit the record names. `changes` lists each step done differently from the base protocol.
+- **Fields:** one line for each field of `M`. `based_on` is the protocol, SOP or kit the record names. `changes` lists each step done differently from the base protocol. `results` lists what was measured or seen (a count, a yield, a before/after value); a result is never a change (#40, #49).
 - **Reasons:** a change's `reason` is given only when the record or an answer says it in words. Never guess a purpose such as "to improve efficiency".
 - **No invented details:** no number, amount, time, temperature or reagent that is not in the record or an answer. No direction of change unless the record gives both values or says which way it went. Anything missing goes in `gaps`.
 - **Cause and fix apart:** a change is a fix or an improvement, never the cause of a problem.
@@ -114,13 +116,18 @@ The model returns one `ModelReply`: a `draft` (`RecordDraft` in `models.py`) and
   - Do not ask for values that are in the SOP.
   - Ask one short question about one thing, and never ask the same thing twice.
   - Treat "I don't know" as a skipped question: the detail goes in `gaps`.
+- **A saved discussion:** its answer is the knowledge to keep, even if the answer is "we do not do that here". `procedure` gives the question's topic and the answer in one line, never just the question. The prompt's example is on another topic (Taq polymerase), so it is not tuned to the suite or the demo.
 - **Language:** plain English, even when the record is in another language.
 
 ### Enforced in code, whatever the model does
 
 - **At most two questions, and none for a discussion.** If no more questions are allowed, a question the model still returns goes into `gaps`, and the draft is kept.
 - **A question already asked is dropped.** It has its answer, so it does not become a gap either. Repeated gaps are removed.
-- **An answer the draft does not use is not lost (#39).** If an answer has a number that is nowhere in the draft, for example the record says 3 years and the answer 5 years, but the draft keeps 3, a gap names the answer and its question. Code does not choose a value; the contributor does on review. Answers without numbers and skipped answers are not checked.
+- **An answer the draft does not use is not lost (#39).** A gap names the answer and its question when:
+  - an answer has a number that is nowhere in the draft, for example the record says 3 years and the answer 5 years, but the draft keeps 3. Code does not choose a value; the contributor does on review;
+  - an answer in words has none of its words in the draft, for example "Yes, LB with ampicillin." when no field mentions a medium (demo record L1). Only words of three letters or more count, without filler such as "yes", "same" or "SOP", and only whole words of the draft's values: field names such as `results` do not count.
+
+  Skipped answers and answers made only of filler ("Yes.", "No, same as the SOP.") are not checked. A paraphrased answer can add a gap the draft did not need; that costs the contributor one look.
 - **Contributors:**
   - For an upload, the uploader is always the first contributor (D1-4).
   - For a discussion, the person who answered is the only contributor. The model also listed the requester (fail-then-fix cycle 2).
@@ -132,11 +139,11 @@ The model returns one `ModelReply`: a `draft` (`RecordDraft` in `models.py`) and
 ### Tested
 
 - **Unit tests with a fake model:**
-  - [`tests/test_encoder.py`](../../backend/tests/test_encoder.py) covers the question limit, discussions, repeated questions and gaps, unused answers, contributors and tags.
+  - [`tests/test_encoder.py`](../../backend/tests/test_encoder.py) covers the question limit, discussions (and the line that marks them), repeated questions and gaps, unused answers with numbers or words, contributors and tags.
   - [`tests/test_api_flow.py`](../../backend/tests/test_api_flow.py) covers questions then a draft, a model failure, double answers and the text limit.
 - **The prompt suite against the real model:**
   - 9 encoder cases in [`prompt_suite/cases/encoder.json`](../../backend/prompt_suite/cases/encoder.json): a complete record, a record full of values, a change with no written reason, an unclear record that must be asked about, every question skipped, a discussion, an answer that contradicts the record (#39), and two short records that name no SOP (#40).
-  - Latest run: 6 of 9 pass the automatic checks ([results/2026-11-29-0027.md](prompt_suite/results/2026-11-29-0027.md)). The three failures are needless questions (see below). Of the five judged properties, one passes (`enc-unclear`) and four fail, three of them because the draft has no field for results (see below).
+  - Latest run, with the `results` field (#49): 6 of 9 pass the automatic checks ([results/2026-12-12-0155.md](prompt_suite/results/2026-12-12-0155.md)), the same three failures as before #49: needless questions, `based_on` null in `enc-complete`, and `troubleshooting` null in `enc-numbers`, where the problem now goes to `results` (see below). Of the five judged properties, all five pass; before #49 four failed, three because results had no field ([2026-11-29-0027](prompt_suite/results/2026-11-29-0027.md)).
 - **Fail-then-fix** ([`fail_then_fix_encoder.md`](prompt_suite/fail_then_fix_encoder.md)):
   1. Repeated questions and guessed reasons, fixed in code and in the prompt.
   2. The requester listed as a contributor, fixed in code.
@@ -147,10 +154,11 @@ The model returns one `ModelReply`: a `draft` (`RecordDraft` in `models.py`) and
 ### Known limits
 
 - **Needless questions:** the model sometimes asks what a complete record already says. On record 01 it asks why the wash volume was doubled, although the record says the cells clumped with the SOP volume. It then leaves that `reason` null. Two stricter question rules were tried; each made the model guess reasons again, so the prompt was kept. A needless question costs one "Skip".
-- **No place for results.** The draft has no field for a result or observation (a count, a band size, how long something took). Since cycle 4 the model no longer lists them as `changes`, but it often leaves them out of the draft. The contributor sees the original record next to the draft. A `results` field would need a change to `models.py`, which every part owner must review.
+- **A problem can go to `results` instead of `troubleshooting`.** In `enc-numbers` the non-specific bands at 55 C are left out, and `troubleshooting` is null; the clean band after the change is in `results`. The contributor sees the original record next to the draft.
+- **A reason copied to another change or guessed** (run 2026-12-12-0155): in `enc-complete` "used 50 ng plasmid" got the wash change's reason, "because the cells clumped"; in `enc-skipped` the model gave "to improve colony growth", which the record does not say. The prompt forbids both; the contributor reviews every draft.
+- **Yes/no and repeated follow-up questions** (demo records L1, M2; 李原誌's fresh-clone run): "Was the glycerol stock stored at the correct temperature?" when the record says -80 C; "What was the initial lysis time …?" then "What was the original lysis time …?". A prompt rule for open questions made `enc-no-reason` guess reasons again, so it was not kept.
 - **Needless questions on short records** (#40): on "Green apple took 3 years to grow …" the model still asks how long the green apple took in 2 of 5 runs with different titles. An example in the prompt cut this to 1 of 5 but made `enc-no-reason` guess a reason again, so it was backed out.
 - **`based_on` is often null** even when the record says "following Drive SOP …". Asked alone, the model finds it; among all the fields it misses it. The contributor fills it in on review.
-- **A result can go missing.** On record 04 the draft leaves out the efficiency before and after the extra cold wash (about 10^4 and 10^5 colonies per microgram). It gives no reason, as it should, but it drops the result too, and `troubleshooting` is null. The contributor sees the original record next to the draft and can add it on review.
 - **Reasons that are close to the record but not in it,** for example "to eliminate non-specific bands" for record 02, where the record gives the bands before and after but no reason. The contributor reviews every draft.
 - A small model is sensitive to prompt wording: rerun the whole suite after any prompt change.
 

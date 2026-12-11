@@ -21,7 +21,7 @@ MAX_QUESTIONS = 2  # D2-3b: at most two follow-up questions per record
 MAX_TEXT_CHARS = 12_000
 SKIPPED = "I don't know"  # what the Follow-up screen sends for "Skip"
 NUMBER = re.compile(r"\d+(?:\.\d+)?")
-WORD = re.compile(r"[a-z][a-z-]{2,}")  # three letters or more: "LB" alone is not checked
+WORD = re.compile(r"[a-z]{3,}")  # three letters or more: "LB" alone is not checked
 # Words that say nothing new about the lab work, so an answer made only of them is not
 # checked: "No, same as the SOP." only confirms the protocol.
 FILLER = set(
@@ -60,6 +60,20 @@ def _format_info(info: Info, follow_ups: list[FollowUp]) -> str:
     return "\n".join(lines)
 
 
+def _values(value: object) -> list[str]:
+    """Every string in a dumped draft, without its field names."""
+    if isinstance(value, dict):
+        return [text for item in value.values() for text in _values(item)]
+    if isinstance(value, list):
+        return [text for item in value for text in _values(item)]
+    return [value] if isinstance(value, str) else []
+
+
+def _words(text: str) -> set[str]:
+    """Whole words of three letters or more, lower case, with a final "s" dropped."""
+    return {word.removesuffix("s") for word in WORD.findall(text.lower())}
+
+
 def _unused_answers(draft: RecordDraft, follow_ups: list[FollowUp]) -> list[str]:
     """A gap for each answer the draft does not use (#39, demo L1).
 
@@ -69,25 +83,28 @@ def _unused_answers(draft: RecordDraft, follow_ups: list[FollowUp]) -> list[str]
     contributor sees both on the review screen. An answer without numbers is unused if none
     of its words (three letters or more, not in FILLER) is in the draft: the model dropped
     "Yes, LB with ampicillin." because no field fits a culture medium (demo record L1).
+    Only the draft's values count, as whole words: in the JSON, "results" in an answer
+    matched the field name, and "lab" matched inside "label".
 
     The gap is published if left empty, and becomes the change "{gap}: {answer}" if filled in
     (frontend draft.ts), so it reads as a fact and has no final period.
     """
     # Not the gaps: a gap is a question, and "What was the result of the 5-year growth?" does
     # not use the answer "5 years" (prompt suite run 2026-11-29-0023).
-    text = draft.model_dump_json(exclude={"gaps"}).lower()
+    text = " ".join(_values(draft.model_dump(exclude={"gaps"})))
     used = set(NUMBER.findall(text))
+    used_words = _words(text)
     gaps = []
     for follow_up in follow_ups:
         answer = (follow_up.answer or "").strip()
         if answer == SKIPPED:
             continue
         numbers = set(NUMBER.findall(answer))
-        words = {w for w in WORD.findall(answer.lower()) if w not in FILLER}
+        words = _words(" ".join(w for w in WORD.findall(answer.lower()) if w not in FILLER))
         if numbers:
             if numbers <= used:
                 continue
-        elif not words or any(word in text for word in words):
+        elif not words or words & used_words:
             continue
         gaps.append(
             f'{follow_up.question.strip()} Answered "{answer}", which the draft does not use'

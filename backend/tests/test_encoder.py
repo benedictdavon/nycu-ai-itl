@@ -154,6 +154,31 @@ def test_an_answer_in_words_the_draft_drops_becomes_a_gap() -> None:
     assert draft is not None and draft.gaps == []  # one of its words is in the draft: used
 
 
+def test_field_names_and_parts_of_words_do_not_count_as_used() -> None:
+    """The draft's JSON has the keys "results" and "project_tags"; "lab" is inside "label"."""
+    asked = [
+        FollowUp(question="What did you see?", answer="The results were fine on agar"),
+        FollowUp(question="Whose project?", answer="Project X"),
+        FollowUp(question="Where?", answer="In the lab"),
+    ]
+    _fake().queue(_reply(procedure="Plasmid miniprep, tube label checked"))
+    draft = encode(UPLOAD, asked).draft
+    assert draft is not None
+    assert [gap.split(" Answered")[0] for gap in draft.gaps] == [
+        "What did you see?",
+        "Whose project?",
+        "Where?",
+    ]
+    # whole words of the draft's values, singular or plural, count as used
+    _fake().queue(_reply(procedure="Plasmid miniprep in the lab", results=["Fine on agar plates"]))
+    asked = [
+        FollowUp(question="Where?", answer="In the lab"),
+        FollowUp(question="On?", answer="Plate"),
+    ]
+    draft = encode(UPLOAD, asked).draft
+    assert draft is not None and draft.gaps == []
+
+
 def test_a_number_only_in_a_gap_is_not_used() -> None:
     """Run 2026-11-29-0023: the model's next question had the answer's number, not the draft."""
     _fake().queue(_reply(gaps=["What was the result of the 5-year growth?"]))
