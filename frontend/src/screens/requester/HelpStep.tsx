@@ -116,7 +116,9 @@ export function HelpStep({
           <div>
             <TapeLabel>No close match</TapeLabel>
           </div>
-          <p className="type-title text-bench-ink">No one&apos;s records match this question closely</p>
+          <p className="type-title text-bench-ink">
+            No one else&apos;s records match this question closely
+          </p>
           <p className="type-body text-ink-secondary">
             Choose someone yourself. The professor often knows who has done an experiment.
           </p>
