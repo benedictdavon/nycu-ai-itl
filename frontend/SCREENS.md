@@ -152,7 +152,7 @@ This screen is for proofreading the draft, not filling in a form.
   - A radiogroup: "Suggest someone" / "I'll choose". **Nothing is selected by default** (D3-2 consent).
   - **Suggest someone:** `GET /api/suggest-contributor?q={question}`.
     - Returns a person: show their card.
-    - Returns `null`: show "No one's records match this question closely. Choose someone yourself. The professor often knows who has done an experiment" and switch to "I'll choose".
+    - Returns `null`: show "No one else's records match this question closely. Choose someone yourself. The professor often knows who has done an experiment" and switch to "I'll choose".
   - **I'll choose:** a select from `GET /api/members`, without me.
 - **Once a person is picked:**
   - **A message you can send:** a read-only textarea built in the browser from the question, the "do say" text and the uncertainties. "Copy message" uses the Clipboard API, then reads "Copied".
