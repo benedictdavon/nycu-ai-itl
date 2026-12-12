@@ -370,3 +370,8 @@ Update after 李原誌's review of #47 (same day): Claude checked his seven poin
     Check runnywolfs followup
 
     Start 47 edits first
+
+## CP3 report skeleton (branch `docs/cp3-skeleton`, 2026-12-12)
+
+- **Who:** Claude Opus 5.5 (Claude Code) mapped the CP3 deliverables to the team's CP3 drafts (Tommy's demo record, `tech.docx` and `my_view.docx`; 李原誌's `run.md`) and wrote `docs/cp3/final_report.md` (outline with an owner per section), `docs/cp3/evaluation_report.md` (the system evidence in §2, with TODOs for the user study) and `docs/cp3/demo_rehearsal.md` (runs, issues found, a draft DECISIONS.md entry). It did not copy teammates' text into the repo, so each owner adds their own section in their own PR. The human (benedictdavon) asked for it and reviews it before it is pushed.
+- **Prompts:** "now based on the docs inside CP3, what can we consolidate for CP3 submission?"; "Yes" (create the skeleton, draft the evaluation's system evidence, push the README fix).
