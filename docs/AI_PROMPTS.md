@@ -370,3 +370,23 @@ Update after 李原誌's review of #47 (same day): Claude checked his seven poin
     Check runnywolfs followup
 
     Start 47 edits first
+
+## Issue #25 follow-ups (branch `fix/issue-25-frontend-followups`, 2026-11-25 to 2026-12-12)
+
+- **Who:** Claude Opus 5.5 (Claude Code) wrote `backend/tests/test_frontend_serving.py` and the wording change in `HelpStep.tsx` and `frontend/SCREENS.md` §7, then committed them and wrote the PR text. The human (benedictdavon) asked for it, read every line, and reviews and tests it before the merge.
+- **Changes:** tests for serving the built frontend (a real file, the SPA fallback, a JSON 404 for unknown `/api/...` paths, and `..` paths that must not leave `dist`); "No one's records match" becomes "No one else's records match", because suggest now leaves out the requester and anyone already asked.
+- An earlier copy of this work is on the unpushed branch `fix/part-d-issue-25`; this branch replaces it.
+
+### Prompts
+
+    Check the latest update, are there anything waiting for my reviews, etc
+
+    Do it, also I found this bug [two screenshots of the draft review screen]
+
+    check what are uncommited works
+
+    Yes commit unfinished works
+
+    push, and open a pr, draft me the PR message first
+
+    check the I read everyline
