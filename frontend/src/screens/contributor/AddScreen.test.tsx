@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -55,6 +55,18 @@ function renderAt(path = "/add") {
 }
 
 describe("Add a record", () => {
+  it("lists the three steps of What happens next", () => {
+    localStorage.setItem("labknow.me", "Alex Chen");
+    stubFetch(() => errorResponse(404));
+    renderAt();
+
+    const heading = screen.getByRole("heading", { name: "What happens next" });
+    const steps = within(heading.nextElementSibling as HTMLElement).getAllByRole("listitem");
+    expect(steps).toHaveLength(3);
+    expect(steps[0]).toHaveTextContent(/^1LabKnow reads your record and drafts a summary/);
+    expect(steps[2]).toHaveTextContent(/^3You fix the draft and confirm it/);
+  });
+
   it("shows Add a title and sends nothing when the title is empty", async () => {
     const user = userEvent.setup();
     localStorage.setItem("labknow.me", "Alex Chen");

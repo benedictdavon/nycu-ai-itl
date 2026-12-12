@@ -60,6 +60,16 @@ export function AnswerView({
             <h2 className="mt-3 type-headline text-tape-ink">{`The records don't answer "${question}"`}</h2>
           </div>
 
+          {/* In an empty lab this is the reason, so it comes first. */}
+          {noConfirmed && (
+            <div className="flex flex-col items-start gap-3">
+              <p className="type-body text-bench-ink">No one in the lab has confirmed a record yet.</p>
+              <Link to="/add" className={buttonVariants({ variant: "secondary" })}>
+                Add a record
+              </Link>
+            </div>
+          )}
+
           <section className="flex flex-col gap-3">
             <h2 className="type-headline text-bench-ink">What the records do say</h2>
             <AnswerText text={answer.text} records={sources} />
@@ -75,14 +85,6 @@ export function AnswerView({
                 ))}
               </ul>
             </GapPanel>
-          )}
-
-          {noConfirmed && (
-            <div>
-              <Link to="/add" className={buttonVariants({ variant: "secondary" })}>
-                Add a record
-              </Link>
-            </div>
           )}
         </Card>
 

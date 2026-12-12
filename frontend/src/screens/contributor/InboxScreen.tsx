@@ -14,7 +14,8 @@ type DraftItem = { record: LabRecord; info: Info | null };
 
 type LoadState =
   | { status: "loading" }
-  | { status: "ready"; drafts: DraftItem[]; confirmed: LabRecord[] }
+  /** `confirmed` is null when that list could not be loaded. */
+  | { status: "ready"; drafts: DraftItem[]; confirmed: LabRecord[] | null }
   | { status: "error" };
 
 /** The origin line of a draft: where it came from. Null when its record could not be loaded. */
@@ -41,7 +42,7 @@ export default function InboxScreen() {
     Promise.all([
       listRecords({ status: "draft", contributor: me }),
       // The confirmed list is extra: if it fails, the section is left out.
-      listRecords({ status: "confirmed", contributor: me }).catch((): LabRecord[] => []),
+      listRecords({ status: "confirmed", contributor: me }).catch((): null => null),
     ]).then(
       async ([drafts, confirmed]) => {
         const items = await Promise.all(
@@ -56,7 +57,7 @@ export default function InboxScreen() {
           setLoad({
             status: "ready",
             drafts: items,
-            confirmed: confirmed.filter((record) => record.confirmed_by === me),
+            confirmed: confirmed && confirmed.filter((record) => record.confirmed_by === me),
           });
         }
       },
@@ -98,12 +99,18 @@ export default function InboxScreen() {
       />
     );
   } else if (load.drafts.length === 0) {
+    // Someone who has never confirmed a record is new here: explain what this page is for. If
+    // their confirmed records couldn't be loaded, don't assume they are new.
+    const isNew = load.confirmed !== null && load.confirmed.length === 0;
     drafts = (
       <Card>
-        <h2 className="type-title text-bench-ink">You're all caught up</h2>
+        <h2 className="type-title text-bench-ink">
+          {isNew ? "Nothing to review yet" : "You're all caught up"}
+        </h2>
         <p className="mt-2 type-body text-ink-secondary">
-          Questions and drafts show up here when you add a record or when someone saves a discussion
-          they had with you.
+          {isNew
+            ? "When you add a record, LabKnow writes a draft summary of it and puts it here for you to check and confirm. If a labmate asks you something in person and saves your answer in LabKnow, it also comes here for you to check."
+            : "Questions and drafts show up here when you add a record or when someone saves a discussion they had with you."}
         </p>
         <div className="mt-5">
           <Link to="/add" className={buttonVariants({ variant: "primary" })}>
@@ -166,7 +173,7 @@ export default function InboxScreen() {
         <div className="mt-8 flex flex-col gap-10">
           {drafts}
 
-          {load.status === "ready" && load.confirmed.length > 0 && (
+          {load.status === "ready" && load.confirmed !== null && load.confirmed.length > 0 && (
             <section aria-labelledby="confirmed-heading">
               <h2 id="confirmed-heading" className="type-headline text-bench-ink">
                 Confirmed by you
