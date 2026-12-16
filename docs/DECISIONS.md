@@ -177,6 +177,18 @@ Recorded on Nov 29, when the design rationale was written. Details: `docs/cp2/de
 **Alternative rejected:** Writing it up as if we had met (that would not be true); skipping the worksheet (we would lose the comparison of our four sentences and the cross-explanations).
 **Led by:** Benedict Davon Martono
 
+## 2026-12-10 — Frontend: first-use guidance
+**What:** Five small pieces of text so a new lab member can start without being told how LabKnow works:
+- On Ask, a "How LabKnow works" panel in the side column: the whole flow in four plain steps (a labmate adds a record, LabKnow writes a draft summary that the labmate checks and confirms, you ask and get an answer from confirmed records that names the labmate each record came from, and if the records aren't enough it helps you choose someone to ask). It is open until the person closes it; closing it is kept per person in `localStorage` (`labknow.howItWorksClosed`), and it can be opened again. Once something has been asked, it starts closed. Sources take its place when an answer has them.
+- An example question under the Ask box.
+- On Ask, when no one in the lab has confirmed a record, the "not enough" answer says so first and offers Add a record.
+- On To review, a new person (no drafts and nothing confirmed yet) sees "Nothing to review yet" and what the page is for, instead of "You're all caught up".
+- On Who are you, the first line now says what LabKnow does.
+
+It reuses the "What happens next" list from Add a record (now `components/StepList.tsx`) and adds no dependency. This replaces the Nov 29 choice not to add a first-use explanation before CP2, which was about the CP2 build; this change is for the structured study.
+**Why:** In the Nov 22 session both participants did not understand how the tool works until Benedict explained it (`docs/cp2/design_rationale.md` §1, `docs/cp2/evaluation_report.md` §1.3), and 04 §1 counts success only "without needing additional clarification". The structured study starts Dec 10.
+**Alternative rejected:** A step-by-step tour or a modal on first visit (a new library or a lot of new UI right before the study, and it blocks the main action instead of sitting beside it); a panel that disappears for good once dismissed (a person who closes it too early could not get it back).
+**Led by:** Benedict Davon Martono
 ## 2026-12-10 — Part B: text addressed to an AI becomes a gap, checked in code (#51)
 **What:** `find_ai_instructions()` in `encoder/service.py` matches a fixed list of English phrasings ("ignore/disregard/forget … previous/above … instructions", "reply only with", "system prompt", "you are an AI …"). If the record, a follow-up answer or the model's draft matches, `_with_rules` adds the gap "The original record has text addressed to an AI. It is left out of this draft and should stay out". New prompt-suite case `enc-ai-instruction`. Part D's share, checking the fields the contributor edits in the "Before you confirm" panel, is proposed in #51.
 **Why:** In the Week 13 hidden-instruction test the model ignored the line, but nothing told the contributor, who could type it back into a field and confirm; the decoder then sends it to the model on every ask that finds the record. Gaps are already shown on the review screen and in the confirm panel, so this needs no change to `models.py` or the frontend. The gap does not quote the text: a gap left empty is published, and the decoder reads it ("Not recorded: …").
