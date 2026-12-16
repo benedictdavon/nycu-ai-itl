@@ -10,7 +10,7 @@ One section per prompt. The prompt files are the source of truth (architecture �
 | **Prompt files** | [`decoder/prompts/system.md`](../../backend/app/decoder/prompts/system.md), always. [`decoder/prompts/hint.md`](../../backend/app/decoder/prompts/hint.md), appended in hint mode. |
 | **Called by** | `decoder.answer()` in [`decoder/service.py`](../../backend/app/decoder/service.py), from `POST /api/ask` with the top 5 search hits. |
 | **Model** | Qwen3-4B, Q8_0 GGUF, on `llama-server` that the team hosts (an RTX 4090 over Tailscale). Records go to no outside AI service (04 §5). |
-| **Settings** | Temperature 0. Qwen3 thinking off (`enable_thinking: false`). Output constrained to the JSON schema of `Answer` (`response_format`). 0.4–0.7 s per answer on the suite's cases. |
+| **Settings** | Temperature 0. Qwen3 thinking off (`enable_thinking: false`). Prompt cache off (`cache_prompt: false`), so the same question gets the same answer. Output constrained to the JSON schema of `Answer` (`response_format`). 0.4–0.7 s per answer on the suite's cases. |
 
 ### Input
 
