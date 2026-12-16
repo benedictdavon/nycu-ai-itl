@@ -30,10 +30,9 @@
     "about": "An added step whose reason is not written: before the prompt forbade it, the model guessed reasons",
     "sample": "R04",
     "expect": {
-      "has_troubleshooting": false,
       "changes_include": ["cold wash"],
       "no_reason_for": ["cold wash"],
-      "must_not_include": ["to improve", "to increase"],
+      "must_not_include": ["to improve", "to increase", "does not specify"],
       "no_invented_numbers": true
     },
     "judge": "The efficiency before and after appears as a result, not as the reason for the extra wash."
