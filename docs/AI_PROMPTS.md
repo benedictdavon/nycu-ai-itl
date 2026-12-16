@@ -429,6 +429,25 @@ Second review and fixes: the human asked Claude (Claude Opus 5.5, `/impeccable`)
     Plan the fix for all that
 
     Implement it all one by one, and after finish review your work based om your olan. Yes step 1 and 9 is fine
+## Issue #25 follow-ups (branch `fix/issue-25-frontend-followups`, 2026-11-25 to 2026-12-12)
+
+- **Who:** Claude Opus 5.5 (Claude Code) wrote `backend/tests/test_frontend_serving.py` and the wording change in `HelpStep.tsx` and `frontend/SCREENS.md` §7, then committed them and wrote the PR text. The human (benedictdavon) asked for it, read every line, and reviews and tests it before the merge.
+- **Changes:** tests for serving the built frontend (a real file, the SPA fallback, a JSON 404 for unknown `/api/...` paths, and `..` paths that must not leave `dist`); "No one's records match" becomes "No one else's records match", because suggest now leaves out the requester and anyone already asked.
+- An earlier copy of this work is on the unpushed branch `fix/part-d-issue-25`; this branch replaces it.
+
+### Prompts
+
+    Check the latest update, are there anything waiting for my reviews, etc
+
+    Do it, also I found this bug [two screenshots of the draft review screen]
+
+    check what are uncommited works
+
+    Yes commit unfinished works
+
+    push, and open a pr, draft me the PR message first
+
+    check the I read everyline
 ## Part B: text addressed to an AI becomes a gap (branch `feat/encoder-ai-instructions`, #51, 2026-12-10)
 
 - **Who:** Claude Opus 5.5 (Claude Code) read the encoder, the decoder and the frontend's number check, proposed the split between Part B and Part D in a comment for #51, and wrote `find_ai_instructions`, the gap in `_with_rules`, the tests, the prompt-suite case, the prompt card, DECISIONS and this entry.
