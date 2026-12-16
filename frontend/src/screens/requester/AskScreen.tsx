@@ -11,6 +11,7 @@ import { Switch } from "../../components/ui/switch";
 import { Textarea } from "../../components/ui/textarea";
 import { AnswerView } from "./AnswerView";
 import { HelpStep } from "./HelpStep";
+import { HowItWorks } from "./HowItWorks";
 import { OpenQuestionsCard } from "./OpenQuestionsCard";
 import { useCurrentMe } from "./useCurrentMe";
 import { SourceCards, type SourceInfos } from "./SourceCards";
@@ -34,6 +35,7 @@ export default function AskScreen() {
   const me = useCurrentMe();
   const questionId = useId();
   const questionErrorId = useId();
+  const questionExampleId = useId();
   const switchId = useId();
   const switchHintId = useId();
 
@@ -172,10 +174,15 @@ export default function AskScreen() {
     setNotSolvedWith(name);
   }
 
-  const sourcesSide =
+  // The sources take the side column when there are any; otherwise it explains the tool. Once
+  // something has been asked, the panel starts closed (it remounts once, via the key).
+  const hasAsked = last !== null || shown !== null;
+  const side =
     shown && shown.response.answer.kind === "answered" && shown.response.sources.length > 0 ? (
       <SourceCards records={shown.response.sources} infos={infos} linked={!shown.hintMode} />
-    ) : undefined;
+    ) : (
+      <HowItWorks key={hasAsked ? "asked" : "first"} me={me} startClosed={hasAsked} />
+    );
 
   const main = (
     <div className="flex max-w-reading flex-col gap-8">
@@ -198,13 +205,19 @@ export default function AskScreen() {
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
             aria-invalid={questionError ? true : undefined}
-            aria-describedby={questionError ? questionErrorId : undefined}
+            aria-describedby={
+              questionError ? `${questionErrorId} ${questionExampleId}` : questionExampleId
+            }
           />
+          {/* The error sits right under the field, in the order a screen reader reads them. */}
           {questionError && (
             <p id={questionErrorId} role="alert" className="type-body-small text-alert-ink">
               {questionError}
             </p>
           )}
+          <p id={questionExampleId} className="type-body-small text-ink-muted">
+            For example: “How much plasmid did Alex use to transform strain X?”
+          </p>
         </div>
 
         <div className="flex items-start gap-3">
@@ -288,7 +301,7 @@ export default function AskScreen() {
 
   return (
     <Page>
-      <TwoColumn main={main} side={sourcesSide} />
+      <TwoColumn main={main} side={side} />
     </Page>
   );
 }

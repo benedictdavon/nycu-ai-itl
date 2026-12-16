@@ -177,6 +177,18 @@ Recorded on Nov 29, when the design rationale was written. Details: `docs/cp2/de
 **Alternative rejected:** Writing it up as if we had met (that would not be true); skipping the worksheet (we would lose the comparison of our four sentences and the cross-explanations).
 **Led by:** Benedict Davon Martono
 
+## 2026-12-10 — Frontend: first-use guidance
+**What:** Five small pieces of text so a new lab member can start without being told how LabKnow works:
+- On Ask, a "How LabKnow works" panel in the side column: the whole flow in four plain steps (a labmate adds a record, LabKnow writes a draft summary that the labmate checks and confirms, you ask and get an answer from confirmed records that names the labmate each record came from, and if the records aren't enough it helps you choose someone to ask). It is open until the person closes it; closing it is kept per person in `localStorage` (`labknow.howItWorksClosed`), and it can be opened again. Once something has been asked, it starts closed. Sources take its place when an answer has them.
+- An example question under the Ask box.
+- On Ask, when no one in the lab has confirmed a record, the "not enough" answer says so first and offers Add a record.
+- On To review, a new person (no drafts and nothing confirmed yet) sees "Nothing to review yet" and what the page is for, instead of "You're all caught up".
+- On Who are you, the first line now says what LabKnow does.
+
+It reuses the "What happens next" list from Add a record (now `components/StepList.tsx`) and adds no dependency. This replaces the Nov 29 choice not to add a first-use explanation before CP2, which was about the CP2 build; this change is for the structured study.
+**Why:** In the Nov 22 session both participants did not understand how the tool works until Benedict explained it (`docs/cp2/design_rationale.md` §1, `docs/cp2/evaluation_report.md` §1.3), and 04 §1 counts success only "without needing additional clarification". The structured study starts Dec 10.
+**Alternative rejected:** A step-by-step tour or a modal on first visit (a new library or a lot of new UI right before the study, and it blocks the main action instead of sitting beside it); a panel that disappears for good once dismissed (a person who closes it too early could not get it back).
+**Led by:** Benedict Davon Martono
 ## 2026-12-10 — Part B: text addressed to an AI becomes a gap, checked in code (#51)
 **What:** `find_ai_instructions()` in `encoder/service.py` matches a fixed list of English phrasings ("ignore/disregard/forget … previous/above … instructions", "reply only with", "system prompt", "you are an AI …"). If the record, a follow-up answer or the model's draft matches, `_with_rules` adds the gap "The original record has text addressed to an AI. It is left out of this draft and should stay out". New prompt-suite case `enc-ai-instruction`. Part D's share, checking the fields the contributor edits in the "Before you confirm" panel, is proposed in #51.
 **Why:** In the Week 13 hidden-instruction test the model ignored the line, but nothing told the contributor, who could type it back into a field and confirm; the decoder then sends it to the model on every ask that finds the record. Gaps are already shown on the review screen and in the confirm panel, so this needs no change to `models.py` or the frontend. The gap does not quote the text: a gap left empty is published, and the decoder reads it ("Not recorded: …").
@@ -189,3 +201,29 @@ Recorded on Nov 29, when the design rationale was written. Details: `docs/cp2/de
 **Why:** `competent-hint` gave the fix ("adding an extra cold wash improved efficiency"), and the three stricter hint prompts tried in fail-then-fix cycle 3 each made another hint case worse. #49 also reported hints that state numbers. CLAUDE.md asks for guards in code. Decoder suite: 6 of 7 before, 7 of 7 after (`results/2026-12-16-1400.md`, `2026-12-16-1409.md`).
 **Alternative rejected:** Another prompt rule (cycle 3 showed it moves the failure to another case); replacing the whole hint whenever one sentence leaks (it lost "look at the wash steps", the part that makes it a hint); asking the model to check its own hint (a second call, and the same model that made the mistake).
 **Led by:** Darius Lung
+## 2026-12-16 — Model calls: prompt cache off, so runs repeat
+**What:** `llm.py` sends `"cache_prompt": false` with every request, so `llama-server` computes the whole prompt each time instead of reusing the cached start of the previous one. The server keeps two slots (`-np 2`).
+**Why:** At temperature 0, the same question got different answers depending on what was asked before. Two decoder suite runs of the same code a minute apart gave 6 and 5 of 7 (`results/2026-12-16-1435.md`, `1436.md`); in the second, `clump-hint` said "Try doubling the wash volume". Tested on the server: reusing part of a cached prompt, or sharing the GPU batch with another request, changes the reply; with the cache off, the same request gave the same reply every time. With the fix, three runs (one after an encoder request) gave identical answers in all 7 cases (`1438.md`, `1439.md`, `1440.md`). Cost: about 45 ms per request (50 ms instead of 6 for the decoder's prompt), against the 30 s limit. The new AI usage rule asks for before-and-after results, which only mean something if runs repeat.
+**Alternative rejected:** One slot (`-np 1`), which would also make two requests at the same moment repeatable, but a second user would wait for the first, and the user tests may have two people at once; so answers can still differ slightly when two people ask at the same moment. A fixed seed (temperature 0 already picks the most likely word; the difference comes from the arithmetic, not sampling).
+**Led by:** Darius Lung
+## 2026-12-16 — Phase 3 steward rotation and freeze
+**What:** One code steward a day until the demo freeze: Benedict (Wed Dec 16), Tommy (Thu Dec 17), Darius (Fri Dec 18) and 李原誌 (Sat Dec 19, until the cut-off). The steward reviews open PRs and merges approved ones once they are up to date with `main` and pass `ruff` and `pytest`; if the steward wrote the PR, another member approves it (charter §2). Order: #54 (merged Dec 16), #53, #55, the `results` PR (`feat/part-a-results-field`), #56, then the D02 sample discussion. **Cut-off:** Sat Dec 19, 21:00. The last commit on `main` is tagged `cp3-demo`; the user test sessions (from Sun Dec 20) and the Dec 21 demo both run on it.
+**Why:** Nothing had been merged since the `cp2` tag, and no steward had been recorded since Nov 28. The course says the version we demo on Dec 21 is the version we report, and the test sessions have to run on that same build. A turn for each member after CP2 also spreads the reviewing, which the CP2 feedback (Dec 14) asked for.
+**Alternative rejected:** One steward for every day (puts all the reviewing on one person again); no cut-off (a late merge would change the build in the middle of testing); freezing on Fri Dec 18 (one day less for reviews, and the first sessions cannot start before Sun Dec 20 anyway).
+**Led by:** Benedict Davon Martono
+
+## 2026-12-16 — Code steward: Benedict
+**What:** Benedict is the code steward for Wed Dec 16 and merges the PRs approved that day.
+**Why:** The Phase 3 rotation above.
+
+## 2026-12-17 — Code steward: Tommy
+**What:** Tommy is the code steward for Thu Dec 17 and merges the PRs approved that day.
+**Why:** The Phase 3 rotation above.
+
+## 2026-12-18 — Code steward: Darius
+**What:** Darius is the code steward for Fri Dec 18 and merges the PRs approved that day.
+**Why:** The Phase 3 rotation above.
+
+## 2026-12-19 — Code steward: 李原誌
+**What:** 李原誌 is the code steward for Sat Dec 19 until the 21:00 cut-off, merges the PRs approved that day and tags the last commit `cp3-demo`.
+**Why:** The Phase 3 rotation above.
