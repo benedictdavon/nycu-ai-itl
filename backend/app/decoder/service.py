@@ -1,8 +1,9 @@
 """Decoder: answer a question from search hits, or say what is missing (D3-1, D3-1a, D3-2).
 
-Asks the model, then runs the citation check in code.
+Asks the model, then runs the citation check in code, and in hint mode the hint check.
 """
 
+import re
 from pathlib import Path
 
 from app.llm import chat_json
@@ -33,6 +34,78 @@ def check_citations(draft: Answer, hits: list[Hit]) -> Answer:
         )
     contributors = list(dict.fromkeys(c for i in cited for c in by_id[i].contributors))
     return draft.model_copy(update={"cited_record_ids": cited, "contributors": contributors})
+
+
+# Words a change shares with any sentence about it; the rest say what was done.
+_COMMON = {
+    "a", "an", "the", "one", "of", "to", "in", "on", "at", "for", "from", "with", "by", "and",
+    "or", "was", "were", "is", "are", "be", "been", "it", "its", "as", "per", "instead", "than",
+}  # fmt: skip
+
+
+def _stem(word: str) -> str:
+    """A rough stem, so "adding", "added" and "add", or "steps" and "step", match."""
+    for suffix in ("ing", "ed", "es", "s"):
+        if word.endswith(suffix) and len(word) - len(suffix) >= 3:
+            return word[: -len(suffix)]
+    return word
+
+
+def _words(text: str) -> set[str]:
+    return {_stem(w) for w in re.findall(r"[a-z0-9]+", text.lower())} - _COMMON
+
+
+def _gives_away(text: str, record: Record) -> bool:
+    """Whether `text` repeats a change of `record`: the words of one part of it, at least two.
+
+    A change is split at commas and semicolons ("One extra cold wash step added, cells kept on
+    ice" has two parts). A part of two or three words must appear whole; a longer one may miss
+    one word ("adding an extra cold wash" repeats "One extra cold wash step added"). Naming the
+    step alone ("the wash volume") leaves out what was done to it ("doubled"), so it passes.
+    """
+    found = _words(text)
+    for change in record.changes:
+        for part in re.split(r"[,;]", change.what):
+            words = _words(part)
+            may_miss = 1 if len(words) >= 4 else 0
+            if len(words) >= 2 and len(words - found) <= may_miss:
+                return True
+    return False
+
+
+def check_hint(draft: Answer, hits: list[Hit]) -> Answer:
+    """The guard for hint mode (D3-1a), after the citation check: a hint must not give the fix.
+
+    If the text repeats a change of a cited record (`_gives_away`) or has a number, the sentences
+    that do are dropped, so "Look at the wash steps" can stay, and whose record to read is added
+    if no contributor is named any more. If nothing is left, or what is left still gives it away,
+    the text is replaced with a hint written in code that names the people and points to their
+    changes, without saying what they were. An uncertainty that repeats a
+    change or has a number is dropped. `hint.md` asks for all this too, but Qwen3-4B broke it for
+    an added step (fail-then-fix cycle 3) and sometimes states numbers (#49).
+    """
+    if draft.kind != "answered":
+        return draft
+    cited = [hit.record for hit in hits if hit.record.id in draft.cited_record_ids]
+
+    def safe(text: str) -> bool:
+        no_number = not re.search(r"\d", text)
+        return no_number and not any(_gives_away(text, record) for record in cited)
+
+    uncertainties = [u for u in draft.uncertainties if safe(u)]
+    if safe(draft.text):
+        return draft.model_copy(update={"uncertainties": uncertainties})
+    names = " and ".join(draft.contributors)
+    sentences = re.split(r"(?<=[.!?])\s+", draft.text.strip())
+    text = " ".join(s for s in sentences if safe(s))
+    if text and not any(name in text for name in draft.contributors):
+        text += f" The record by {names} shows what helped."
+    if not text or not safe(text):
+        text = (
+            f"Look at what {names} changed from the base protocol: their record shows what "
+            "helped. Read it, or ask them."
+        )
+    return draft.model_copy(update={"text": text, "uncertainties": uncertainties})
 
 
 def _format_record(record: Record) -> str:
@@ -70,4 +143,5 @@ def answer(question: str, hits: list[Hit], hint_mode: bool) -> Answer:
         text=f"[Fake LLM] See **{top.procedure}**.",
         cited_record_ids=[top.id],
     )
-    return check_citations(chat_json(system, user, Answer, fake_reply=fake), hits)
+    checked = check_citations(chat_json(system, user, Answer, fake_reply=fake), hits)
+    return check_hint(checked, hits) if hint_mode else checked

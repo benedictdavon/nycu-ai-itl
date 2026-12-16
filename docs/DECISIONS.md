@@ -183,3 +183,9 @@ Recorded on Nov 29, when the design rationale was written. Details: `docs/cp2/de
 **Alternative rejected:** A `warnings` field on `RecordView` or a new endpoint (changes `models.py`, needs every part owner's review before CP3); blocking confirm (a record may be about prompt testing on purpose); asking the model to find such text (it is the thing being tested). Known limit: paraphrases and other languages are not caught.
 **Led by:** 李原誌
 
+
+## 2026-12-16 — Decoder: hint check in code
+**What:** In hint mode, `check_hint` (`decoder/service.py`) runs after the citation check. It drops a sentence of the hint, or an uncertainty, that has a number or repeats a "Changed from the base protocol" line of a cited record (word overlap: every word of one part of the line, all but one for a part of four or more words). If the kept sentences no longer name a contributor, "The record by … shows what helped." is added. If no safe sentence is left, the hint is replaced with a fixed one that names the contributors and points to their changes. `hint.md` is unchanged.
+**Why:** `competent-hint` gave the fix ("adding an extra cold wash improved efficiency"), and the three stricter hint prompts tried in fail-then-fix cycle 3 each made another hint case worse. #49 also reported hints that state numbers. CLAUDE.md asks for guards in code. Decoder suite: 6 of 7 before, 7 of 7 after (`results/2026-12-16-1400.md`, `2026-12-16-1409.md`).
+**Alternative rejected:** Another prompt rule (cycle 3 showed it moves the failure to another case); replacing the whole hint whenever one sentence leaks (it lost "look at the wash steps", the part that makes it a hint); asking the model to check its own hint (a second call, and the same model that made the mistake).
+**Led by:** Darius Lung
