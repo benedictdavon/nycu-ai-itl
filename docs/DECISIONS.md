@@ -183,3 +183,9 @@ Recorded on Nov 29, when the design rationale was written. Details: `docs/cp2/de
 **Alternative rejected:** A `warnings` field on `RecordView` or a new endpoint (changes `models.py`, needs every part owner's review before CP3); blocking confirm (a record may be about prompt testing on purpose); asking the model to find such text (it is the thing being tested). Known limit: paraphrases and other languages are not caught.
 **Led by:** 李原誌
 
+
+## 2026-12-16 — Model calls: prompt cache off, so runs repeat
+**What:** `llm.py` sends `"cache_prompt": false` with every request, so `llama-server` computes the whole prompt each time instead of reusing the cached start of the previous one. The server keeps two slots (`-np 2`).
+**Why:** At temperature 0, the same question got different answers depending on what was asked before. Two decoder suite runs of the same code a minute apart gave 6 and 5 of 7 (`results/2026-12-16-1435.md`, `1436.md`); in the second, `clump-hint` said "Try doubling the wash volume". Tested on the server: reusing part of a cached prompt, or sharing the GPU batch with another request, changes the reply; with the cache off, the same request gave the same reply every time. With the fix, three runs (one after an encoder request) gave identical answers in all 7 cases (`1438.md`, `1439.md`, `1440.md`). Cost: about 45 ms per request (50 ms instead of 6 for the decoder's prompt), against the 30 s limit. The new AI usage rule asks for before-and-after results, which only mean something if runs repeat.
+**Alternative rejected:** One slot (`-np 1`), which would also make two requests at the same moment repeatable, but a second user would wait for the first, and the user tests may have two people at once; so answers can still differ slightly when two people ask at the same moment. A fixed seed (temperature 0 already picks the most likely word; the difference comes from the arithmetic, not sampling).
+**Led by:** Darius Lung

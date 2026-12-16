@@ -43,6 +43,7 @@ def test_sends_schema_no_thinking_and_reads_reply() -> None:
     body = json.loads(sent[0].content)
     assert body["temperature"] == 0
     assert body["chat_template_kwargs"] == {"enable_thinking": False}
+    assert body["cache_prompt"] is False  # the same question gets the same answer
     assert body["response_format"]["json_schema"]["schema"] == Pair.model_json_schema()
 
 
