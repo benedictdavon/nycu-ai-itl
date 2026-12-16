@@ -6,6 +6,7 @@ import { Card } from "../../components/Card";
 import { ErrorCard } from "../../components/ErrorCard";
 import { Field } from "../../components/Field";
 import { Page } from "../../components/Page";
+import { StepList } from "../../components/StepList";
 import { TwoColumn } from "../../components/TwoColumn";
 import { WaitingCard } from "../../components/WaitingCard";
 import { Button } from "../../components/ui/button";
@@ -277,19 +278,7 @@ export default function AddScreen() {
   const side = (
     <>
       <h2 className="type-headline text-bench-ink">What happens next</h2>
-      <ol className="mt-3 flex flex-col gap-3.5">
-        {STEPS.map((step, index) => (
-          <li key={step} className="flex gap-3">
-            <span
-              aria-hidden="true"
-              className="inline-flex size-7 shrink-0 items-center justify-center rounded-pill bg-sage-chip type-label text-bench-ink"
-            >
-              {index + 1}
-            </span>
-            <span className="type-body text-bench-ink">{step}</span>
-          </li>
-        ))}
-      </ol>
+      <StepList steps={STEPS} className="mt-3" />
       <Card className="mt-6">
         <h2 className="type-title text-bench-ink">Your record stays in the lab</h2>
         <p className="mt-2 type-body-small text-ink-secondary">

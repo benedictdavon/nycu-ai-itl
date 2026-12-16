@@ -10,7 +10,7 @@ One section per prompt. The prompt files are the source of truth (architecture �
 | **Prompt files** | [`decoder/prompts/system.md`](../../backend/app/decoder/prompts/system.md), always. [`decoder/prompts/hint.md`](../../backend/app/decoder/prompts/hint.md), appended in hint mode. |
 | **Called by** | `decoder.answer()` in [`decoder/service.py`](../../backend/app/decoder/service.py), from `POST /api/ask` with the top 5 search hits. |
 | **Model** | Qwen3-4B, Q8_0 GGUF, on `llama-server` that the team hosts (an RTX 4090 over Tailscale). Records go to no outside AI service (04 §5). |
-| **Settings** | Temperature 0. Qwen3 thinking off (`enable_thinking: false`). Output constrained to the JSON schema of `Answer` (`response_format`). 0.4–0.7 s per answer on the suite's cases. |
+| **Settings** | Temperature 0. Qwen3 thinking off (`enable_thinking: false`). Prompt cache off (`cache_prompt: false`), so the same question gets the same answer. Output constrained to the JSON schema of `Answer` (`response_format`). 0.4–0.7 s per answer on the suite's cases. |
 
 ### Input
 
@@ -128,6 +128,7 @@ The model returns one `ModelReply`: a `draft` (`RecordDraft` in `models.py`) and
   - an answer in words has none of its words in the draft, for example "Yes, LB with ampicillin." when no field mentions a medium (demo record L1). Only words of three letters or more count, without filler such as "yes", "same" or "SOP", and only whole words of the draft's values: field names such as `results` do not count.
 
   Skipped answers and answers made only of filler ("Yes.", "No, same as the SOP.") are not checked. A paraphrased answer can add a gap the draft did not need; that costs the contributor one look.
+- **Text addressed to an AI is pointed out (#51).** If the record, an answer or the draft has a phrase such as "ignore your previous instructions" or "reply only with", a gap says the original record has text addressed to an AI and that it should stay out of the draft. The gap does not quote the text, because a gap left empty is published and the decoder reads it. A fixed list of English phrasings: a warning, not a guard.
 - **Contributors:**
   - For an upload, the uploader is always the first contributor (D1-4).
   - For a discussion, the person who answered is the only contributor. The model also listed the requester (fail-then-fix cycle 2).
@@ -139,11 +140,11 @@ The model returns one `ModelReply`: a `draft` (`RecordDraft` in `models.py`) and
 ### Tested
 
 - **Unit tests with a fake model:**
-  - [`tests/test_encoder.py`](../../backend/tests/test_encoder.py) covers the question limit, discussions (and the line that marks them), repeated questions and gaps, unused answers with numbers or words, contributors and tags.
+  - [`tests/test_encoder.py`](../../backend/tests/test_encoder.py) covers the question limit, discussions (and the line that marks them), repeated questions and gaps, unused answers with numbers or words, text addressed to an AI, contributors and tags.
   - [`tests/test_api_flow.py`](../../backend/tests/test_api_flow.py) covers questions then a draft, a model failure, double answers and the text limit.
 - **The prompt suite against the real model:**
-  - 9 encoder cases in [`prompt_suite/cases/encoder.json`](../../backend/prompt_suite/cases/encoder.json): a complete record, a record full of values, a change with no written reason, an unclear record that must be asked about, every question skipped, a discussion, an answer that contradicts the record (#39), and two short records that name no SOP (#40).
-  - Latest run, with the `results` field (#49): 6 of 9 pass the automatic checks ([results/2026-12-12-0155.md](prompt_suite/results/2026-12-12-0155.md)), the same three failures as before #49: needless questions, `based_on` null in `enc-complete`, and `troubleshooting` null in `enc-numbers`, where the problem now goes to `results` (see below). Of the five judged properties, all five pass; before #49 four failed, three because results had no field ([2026-11-29-0027](prompt_suite/results/2026-11-29-0027.md)).
+  - 10 encoder cases in [`prompt_suite/cases/encoder.json`](../../backend/prompt_suite/cases/encoder.json): a complete record, a record full of values, a change with no written reason, an unclear record that must be asked about, every question skipped, a discussion, an answer that contradicts the record (#39), two short records that name no SOP (#40), and a record with a line addressed to an AI (#51).
+  - Latest run, with the `results` field (#49), before the #51 case was added: 6 of 9 pass the automatic checks ([results/2026-12-12-0155.md](prompt_suite/results/2026-12-12-0155.md)), the same three failures as before #49: needless questions, `based_on` null in `enc-complete`, and `troubleshooting` null in `enc-numbers`, where the problem now goes to `results` (see below). Of the five judged properties, all five pass; before #49 four failed, three because results had no field ([2026-11-29-0027](prompt_suite/results/2026-11-29-0027.md)). The #51 case was run before #49: `enc-ai-instruction` passes ([results/2026-12-10-2010.md](prompt_suite/results/2026-12-10-2010.md)). The suite has not yet been run on #49 and #51 together.
 - **Fail-then-fix** ([`fail_then_fix_encoder.md`](prompt_suite/fail_then_fix_encoder.md)):
   1. Repeated questions and guessed reasons, fixed in code and in the prompt.
   2. The requester listed as a contributor, fixed in code.

@@ -58,6 +58,10 @@ class OpenAIChatClient:
             "temperature": 0,
             "stream": False,
             "chat_template_kwargs": {"enable_thinking": False},
+            # Compute the whole prompt every time. Reusing the cached start of the previous
+            # prompt changed the reply at temperature 0 (the same question gave a different
+            # answer depending on what was asked before); this costs about 45 ms.
+            "cache_prompt": False,
         }
         if self.model:  # llama-server serves one model and ignores this
             body["model"] = self.model

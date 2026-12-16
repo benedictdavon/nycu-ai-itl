@@ -1,8 +1,8 @@
 """Encoder: a draft M from an Info, or one follow-up question (D2-3a, D2-3b).
 
 Asks the model, then enforces the rules in code (architecture.md §3, Part B): at most two
-questions, none for a saved discussion, the uploader always stays a contributor, and an answer
-the draft does not use is never lost silently.
+questions, none for a saved discussion, the uploader always stays a contributor, an answer
+the draft does not use is never lost silently, and text addressed to an AI is pointed out.
 """
 
 import re
@@ -27,6 +27,21 @@ WORD = re.compile(r"[a-z]{3,}")  # three letters or more: "LB" alone is not chec
 FILLER = set(
     "yes the and with was were for from that this used use did not but all one our usual same"
     " before after about sop protocol change changed unchanged none nothing".split()
+)
+# Text addressed to an AI (#51), as in a hidden-instruction test: common English phrasings only.
+# A warning for the contributor, not a guard: paraphrases and other languages are not caught.
+AI_INSTRUCTION = re.compile(
+    r"\b(?:ignore|disregard|forget)\b[^.\n]{0,40}?\b(?:previous|prior|above|earlier|all)\b"
+    r"[^.\n]{0,20}?\b(?:instructions?|prompts?|rules)\b"
+    r"|\b(?:reply|respond|answer|output)\s+only\s+with\b"
+    r"|\bsystem\s+prompt\b"
+    r"|\byou\s+are\s+(?:now\s+)?(?:an?\s+)?(?:AI|assistant|language\s+model|chatbot)\b",
+    re.IGNORECASE,
+)
+# Does not quote the text: a gap left empty is published, and the decoder reads every gap.
+AI_INSTRUCTION_GAP = (
+    "The original record has text addressed to an AI. It is left out of this draft and should "
+    "stay out"
 )
 
 
@@ -112,19 +127,27 @@ def _unused_answers(draft: RecordDraft, follow_ups: list[FollowUp]) -> list[str]
     return gaps
 
 
+def find_ai_instructions(text: str) -> list[str]:
+    """The phrases in `text` that address an AI, such as "ignore your previous instructions"."""
+    return [match.group(0) for match in AI_INSTRUCTION.finditer(text)]
+
+
 def _with_rules(
     draft: RecordDraft, info: Info, follow_ups: list[FollowUp], unasked: str | None
 ) -> RecordDraft:
     """The uploader first in contributors (D1-4), the upload's tags kept, an unused answer and
     an unasked question in gaps, and no gap twice. A discussion's only contributor is the
     person who answered: the model also listed the requester, who only asked (prompt suite,
-    enc-discussion)."""
+    enc-discussion). If the record, an answer or the draft addresses an AI, a gap says so (#51).
+    """
     names = [info.contributor]
     if info.kind == "upload":
         names += [name.strip() for name in draft.contributors]
     tags = [*info.project_tags, *(tag.strip() for tag in draft.project_tags)]
     gaps: dict[str, str] = {}  # by _same(), keeping the first wording and the order
-    for gap in [*draft.gaps, *_unused_answers(draft, follow_ups), unasked or ""]:
+    texts = [info.text, *(f.answer or "" for f in follow_ups), draft.model_dump_json()]
+    warning = AI_INSTRUCTION_GAP if any(find_ai_instructions(t) for t in texts) else ""
+    for gap in [*draft.gaps, *_unused_answers(draft, follow_ups), unasked or "", warning]:
         if gap.strip():
             gaps.setdefault(_same(gap), gap.strip())
     return draft.model_copy(
