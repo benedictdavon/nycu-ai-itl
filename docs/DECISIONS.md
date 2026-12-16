@@ -176,3 +176,31 @@ Recorded on Nov 29, when the design rationale was written. Details: `docs/cp2/de
 **Why:** We could not find a time before the CP2 deadline when all four of us were free. The prototype already ran end to end, so we traced the path and compared our sentences instead of building a new slice.
 **Alternative rejected:** Writing it up as if we had met (that would not be true); skipping the worksheet (we would lose the comparison of our four sentences and the cross-explanations).
 **Led by:** Benedict Davon Martono
+
+## 2026-12-10 — Part B: text addressed to an AI becomes a gap, checked in code (#51)
+**What:** `find_ai_instructions()` in `encoder/service.py` matches a fixed list of English phrasings ("ignore/disregard/forget … previous/above … instructions", "reply only with", "system prompt", "you are an AI …"). If the record, a follow-up answer or the model's draft matches, `_with_rules` adds the gap "The original record has text addressed to an AI. It is left out of this draft and should stay out". New prompt-suite case `enc-ai-instruction`. Part D's share, checking the fields the contributor edits in the "Before you confirm" panel, is proposed in #51.
+**Why:** In the Week 13 hidden-instruction test the model ignored the line, but nothing told the contributor, who could type it back into a field and confirm; the decoder then sends it to the model on every ask that finds the record. Gaps are already shown on the review screen and in the confirm panel, so this needs no change to `models.py` or the frontend. The gap does not quote the text: a gap left empty is published, and the decoder reads it ("Not recorded: …").
+**Alternative rejected:** A `warnings` field on `RecordView` or a new endpoint (changes `models.py`, needs every part owner's review before CP3); blocking confirm (a record may be about prompt testing on purpose); asking the model to find such text (it is the thing being tested). Known limit: paraphrases and other languages are not caught.
+**Led by:** 李原誌
+
+## 2026-12-16 — Phase 3 steward rotation and freeze
+**What:** One code steward a day until the demo freeze: Benedict (Wed Dec 16), Tommy (Thu Dec 17), Darius (Fri Dec 18) and 李原誌 (Sat Dec 19, until the cut-off). The steward reviews open PRs and merges approved ones once they are up to date with `main` and pass `ruff` and `pytest`; if the steward wrote the PR, another member approves it (charter §2). Order: #54 (merged Dec 16), #53, #55, the `results` PR (`feat/part-a-results-field`), #56, then the D02 sample discussion. **Cut-off:** Sat Dec 19, 21:00. The last commit on `main` is tagged `cp3-demo`; the user test sessions (from Sun Dec 20) and the Dec 21 demo both run on it.
+**Why:** Nothing had been merged since the `cp2` tag, and no steward had been recorded since Nov 28. The course says the version we demo on Dec 21 is the version we report, and the test sessions have to run on that same build. A turn for each member after CP2 also spreads the reviewing, which the CP2 feedback (Dec 14) asked for.
+**Alternative rejected:** One steward for every day (puts all the reviewing on one person again); no cut-off (a late merge would change the build in the middle of testing); freezing on Fri Dec 18 (one day less for reviews, and the first sessions cannot start before Sun Dec 20 anyway).
+**Led by:** Benedict Davon Martono
+
+## 2026-12-16 — Code steward: Benedict
+**What:** Benedict is the code steward for Wed Dec 16 and merges the PRs approved that day.
+**Why:** The Phase 3 rotation above.
+
+## 2026-12-17 — Code steward: Tommy
+**What:** Tommy is the code steward for Thu Dec 17 and merges the PRs approved that day.
+**Why:** The Phase 3 rotation above.
+
+## 2026-12-18 — Code steward: Darius
+**What:** Darius is the code steward for Fri Dec 18 and merges the PRs approved that day.
+**Why:** The Phase 3 rotation above.
+
+## 2026-12-19 — Code steward: 李原誌
+**What:** 李原誌 is the code steward for Sat Dec 19 until the 21:00 cut-off, merges the PRs approved that day and tags the last commit `cp3-demo`.
+**Why:** The Phase 3 rotation above.

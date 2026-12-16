@@ -390,3 +390,14 @@ Update after 李原誌's review of #47 (same day): Claude checked his seven poin
     push, and open a pr, draft me the PR message first
 
     check the I read everyline
+## Part B: text addressed to an AI becomes a gap (branch `feat/encoder-ai-instructions`, #51, 2026-12-10)
+
+- **Who:** Claude Opus 5.5 (Claude Code) read the encoder, the decoder and the frontend's number check, proposed the split between Part B and Part D in a comment for #51, and wrote `find_ai_instructions`, the gap in `_with_rules`, the tests, the prompt-suite case, the prompt card, DECISIONS and this entry.
+- **Prompts** (translated from Chinese): "OK, next step" (after Claude suggested #51 as the next code PR); "OK" (to the #51 comment and to starting part 1).
+- **Choices Claude made, for the human to check:** the phrase list and its limits; checking the answers and the draft as well as the record; a gap that does not quote the text, because gaps reach the decoder; no change to `models.py`.
+
+## Phase 3 steward rotation and freeze (branch `docs/steward-rotation-dec`, 2026-12-16)
+
+- **Who:** Claude Opus 5.5 (Claude Code) read the CP3 gap list, `DECISIONS.md` and the open PRs, proposed the rotation and the freeze, and wrote the five `DECISIONS.md` entries and this one.
+- **Prompts:** "draft the steward entry and the team message"; "Why we need to freeze on fri dec 18" (Claude answered that the course only requires the Dec 21 demo build; Dec 18 came from the plan); "Lets freeze it saturday"; "should we add liyuan to the stewards rotation" (yes, in case CP3 counts steward turns since CP2 only); "create a branch for this DECISIONS draft and push it".
+- **Human choices:** the Saturday freeze, adding 李原誌, and the merge order after #54 was merged first. The rotation was proposed to the team on LINE on Dec 16; this PR is where it is approved.
