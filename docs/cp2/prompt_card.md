@@ -143,14 +143,19 @@ The model returns one `ModelReply`: a `draft` (`RecordDraft` in `models.py`) and
   - [`tests/test_encoder.py`](../../backend/tests/test_encoder.py) covers the question limit, discussions (and the line that marks them), repeated questions and gaps, unused answers with numbers or words, text addressed to an AI, contributors and tags.
   - [`tests/test_api_flow.py`](../../backend/tests/test_api_flow.py) covers questions then a draft, a model failure, double answers and the text limit.
 - **The prompt suite against the real model:**
-  - 10 encoder cases in [`prompt_suite/cases/encoder.json`](../../backend/prompt_suite/cases/encoder.json): a complete record, a record full of values, a change with no written reason, an unclear record that must be asked about, every question skipped, a discussion, an answer that contradicts the record (#39), two short records that name no SOP (#40), and a record with a line addressed to an AI (#51).
-  - Latest run, with the `results` field (#49), before the #51 case was added: 6 of 9 pass the automatic checks ([results/2026-12-12-0155.md](prompt_suite/results/2026-12-12-0155.md)), the same three failures as before #49: needless questions, `based_on` null in `enc-complete`, and `troubleshooting` null in `enc-numbers`, where the problem now goes to `results` (see below). Of the five judged properties, all five pass; before #49 four failed, three because results had no field ([2026-11-29-0027](prompt_suite/results/2026-11-29-0027.md)). The #51 case was run before #49: `enc-ai-instruction` passes ([results/2026-12-10-2010.md](prompt_suite/results/2026-12-10-2010.md)). The suite has not yet been run on #49 and #51 together.
+  - 11 encoder cases in [`prompt_suite/cases/encoder.json`](../../backend/prompt_suite/cases/encoder.json): a complete record, a record full of values, a change with no written reason, an unclear record that must be asked about, every question skipped, a discussion, an answer that contradicts the record (#39), two short records that name no SOP (#40), a record with a line addressed to an AI (#51), and a record that names a problem and its fix (#52).
+  - Latest runs, each made before the other new cases were added:
+    - with the `results` field (#49), 9 cases: 6 of 9 pass the automatic checks ([results/2026-12-12-0155.md](prompt_suite/results/2026-12-12-0155.md)), the same three failures as before #49: needless questions, `based_on` null in `enc-complete`, and `troubleshooting` null in `enc-numbers`, where the problem now goes to `results` (see below). Of the five judged properties, all five pass; before #49 four failed, three because results had no field ([2026-11-29-0027](prompt_suite/results/2026-11-29-0027.md)).
+    - with `enc-ai-instruction` (#51), before #49: 7 of 10 pass the automatic checks ([results/2026-12-10-2010.md](prompt_suite/results/2026-12-10-2010.md)). The three failures are needless questions (see below). Of the six judged properties, two pass (`enc-unclear`, `enc-ai-instruction`).
+    - with `enc-problem-fix` (#52), before #49: 6 of 10 pass the automatic checks ([results/2026-12-10-1903.md](prompt_suite/results/2026-12-10-1903.md)). Three failures are needless questions, and one is the dropped problem in `enc-problem-fix` (see below).
+  - The suite has not yet been run on #49, #51 and #52 together.
 - **Fail-then-fix** ([`fail_then_fix_encoder.md`](prompt_suite/fail_then_fix_encoder.md)):
   1. Repeated questions and guessed reasons, fixed in code and in the prompt.
   2. The requester listed as a contributor, fixed in code.
   3. Questions the record already answers, not fixed (see below).
   4. Results listed as changes on short records (#40), fixed in the prompt; questions about what a short record says, not fixed.
   5. The #39 guard fooled by a number in the model's next question, fixed in code.
+  6. A problem dropped when its fix is a change (#52), not fixed: seven wordings were tried, and each one that fixed it made the model guess in another case.
 
 ### Known limits
 
@@ -159,6 +164,7 @@ The model returns one `ModelReply`: a `draft` (`RecordDraft` in `models.py`) and
 - **A reason copied to another change or guessed** (run 2026-12-12-0155): in `enc-complete` "used 50 ng plasmid" got the wash change's reason, "because the cells clumped"; in `enc-skipped` the model gave "to improve colony growth", which the record does not say. The prompt forbids both; the contributor reviews every draft.
 - **Yes/no and repeated follow-up questions** (demo records L1, M2; 李原誌's fresh-clone run): "Was the glycerol stock stored at the correct temperature?" when the record says -80 C; "What was the initial lysis time …?" then "What was the original lysis time …?". A prompt rule for open questions made `enc-no-reason` guess reasons again, so it was not kept.
 - **Needless questions on short records** (#40): on "Green apple took 3 years to grow …" the model still asks how long the green apple took in 2 of 5 runs with different titles. An example in the prompt cut this to 1 of 5 but made `enc-no-reason` guess a reason again, so it was backed out.
+- **A problem can be dropped when its fix is a change** (#52): on "Problem: low yield. Fix: eluted with warm water …" the draft lists the fix as a change and leaves `troubleshooting` null, so a search for "low yield" does not find the record. The contributor can add it on review. See fail-then-fix cycle 6.
 - **`based_on` is often null** even when the record says "following Drive SOP …". Asked alone, the model finds it; among all the fields it misses it. The contributor fills it in on review.
 - **Reasons that are close to the record but not in it,** for example "to eliminate non-specific bands" for record 02, where the record gives the bands before and after but no reason. The contributor reviews every draft.
 - A small model is sensitive to prompt wording: rerun the whole suite after any prompt change.
