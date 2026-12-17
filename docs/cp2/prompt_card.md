@@ -50,7 +50,7 @@ One `Answer` (`models.py`): `kind` (`answered` or `insufficient`), `text` (Markd
 - **No hits, no model call:** the answer is `insufficient` straight away.
 - **Citation check:** cited ids that were not among the hits are dropped, and duplicates too. An `answered` answer with no valid citation left becomes `insufficient`. An `insufficient` answer never carries citations.
 - **Contributors** are recomputed from the cited records, never taken from the model.
-- **Hint check** (hint mode only, `check_hint`): a sentence that has a number, or that repeats a "Changed from the base protocol" line of a cited record, is dropped, and so is such an uncertainty; if no contributor is named any more, whose record to read is added. If no safe sentence is left, the hint is replaced with one written in code that names the contributors and points to their changes.
+- **Hint check** (hint mode only, `check_hint`): a sentence that has a number, or that repeats a "Changed from the base protocol" line of any record search returned, cited or not, is dropped, and so is such an uncertainty; if no contributor is named any more, whose record to read is added. If no safe sentence is left, the hint is replaced with one written in code that names the contributors and points to their changes.
 - **Shape:** the reply must validate as `Answer`; otherwise the API returns 503 and shows no answer.
 - `POST /api/ask` returns as sources only cited records that were among the hits.
 
@@ -63,6 +63,7 @@ One `Answer` (`models.py`): `kind` (`answered` or `insufficient`), `text` (Markd
 ### Known limits
 
 - **The hint check compares words, not meaning.** A hint that says the fix in other words ("an additional chilled rinse" for "One extra cold wash step added") gets through, and a fix written only under "Problem and fix" is not compared. Present a hint as "where to look".
+- **Any digit drops the sentence in a hint.** Lab names with digits ("BL21", "pUC19", "Transformation v2") are dropped too, and if nothing else is left the fixed hint is shown. This fails safe: the hint gets vaguer, never gives the fix.
 - **Small inferences beyond the record**, for example "the wash volume was too small" when the record says only that the cells clumped with the SOP volume, and the odd extra sentence that does not answer the question. The citations let the reader check against the source.
 - **Relevance is the model's call.** Search decides what counts as a hit; if tests show answers from unrelated hits, a search score threshold is the fallback (architecture §4).
 - A small model is sensitive to prompt wording: rerun the whole suite after any prompt change.

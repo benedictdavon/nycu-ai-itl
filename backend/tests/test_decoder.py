@@ -137,9 +137,11 @@ def test_a_hint_with_the_fix_of_another_change_is_replaced() -> None:
     assert check_hint(_hint(text, 1), [WASH_VOLUME]).text != text
 
 
-def test_only_cited_records_are_compared() -> None:
-    text = "Adding an extra cold wash step is in a record you did not get."
-    assert check_hint(_hint(text, 1), [WASH_VOLUME, COLD_WASH]).text == text
+def test_the_fix_of_a_hit_that_is_not_cited_is_dropped_too() -> None:
+    # 李原誌's #57 review: the hint cites one record but gives another hit's fix.
+    text = "Look at the wash steps. Doubling the wash volume helped."
+    checked = check_hint(_hint(text, 4), [WASH_VOLUME, COLD_WASH])
+    assert checked.text == "Look at the wash steps. The record by Alex Chen shows what helped."
 
 
 def test_an_uncertainty_that_repeats_a_change_is_dropped() -> None:

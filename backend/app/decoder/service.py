@@ -76,9 +76,10 @@ def _gives_away(text: str, record: Record) -> bool:
 def check_hint(draft: Answer, hits: list[Hit]) -> Answer:
     """The guard for hint mode (D3-1a), after the citation check: a hint must not give the fix.
 
-    If the text repeats a change of a cited record (`_gives_away`) or has a number, the sentences
-    that do are dropped, so "Look at the wash steps" can stay, and whose record to read is added
-    if no contributor is named any more. If nothing is left, or what is left still gives it away,
+    If the text repeats a change of any record in the hits (`_gives_away`), cited or not, or has
+    a number, the sentences that do are dropped, so "Look at the wash steps" can stay, and whose
+    record to read is added if no contributor is named any more. If nothing is left, or what is
+    left still gives it away,
     the text is replaced with a hint written in code that names the people and points to their
     changes, without saying what they were. An uncertainty that repeats a
     change or has a number is dropped. `hint.md` asks for all this too, but Qwen3-4B broke it for
@@ -86,11 +87,11 @@ def check_hint(draft: Answer, hits: list[Hit]) -> Answer:
     """
     if draft.kind != "answered":
         return draft
-    cited = [hit.record for hit in hits if hit.record.id in draft.cited_record_ids]
+    records = [hit.record for hit in hits]  # every hit: a hint may name another hit's fix
 
     def safe(text: str) -> bool:
         no_number = not re.search(r"\d", text)
-        return no_number and not any(_gives_away(text, record) for record in cited)
+        return no_number and not any(_gives_away(text, record) for record in records)
 
     uncertainties = [u for u in draft.uncertainties if safe(u)]
     if safe(draft.text):
