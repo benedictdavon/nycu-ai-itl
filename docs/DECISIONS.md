@@ -195,6 +195,11 @@ It reuses the "What happens next" list from Add a record (now `components/StepLi
 **Alternative rejected:** A `warnings` field on `RecordView` or a new endpoint (changes `models.py`, needs every part owner's review before CP3); blocking confirm (a record may be about prompt testing on purpose); asking the model to find such text (it is the thing being tested). Known limit: paraphrases and other languages are not caught.
 **Led by:** 李原誌
 
+## 2026-12-10 — Part B: #52 (a problem dropped when its fix is a change) kept as a known limit
+**What:** No prompt change for #52. We added the case `enc-problem-fix`, a check that `troubleshooting` contains given phrases, and two stricter checks on existing cases (`enc-no-reason`: no "does not specify", the sentence one rejected wording added; `enc-short-observation`: no "possibly" or "strain X"). The limit is in the prompt card. Details: `docs/cp2/prompt_suite/fail_then_fix_encoder.md`, cycle 6.
+**Why:** Seven wordings of the `troubleshooting` line were tried on the real model. Each one that kept "low yield" made the model guess a reason, a cause or a direction of change in another case ("to improve efficiency", "possibly due to failed transformation or contamination", "increased plasmid dose"), which is the failure 04 §4 is about. A dropped problem is worse for search, but the contributor sees the original record next to the draft and can add it; a guessed cause looks like a fact.
+**Alternative rejected:** Keeping a wording that fixed #52 with a cost on another case (one looked acceptable on four cases, but the full run showed a guessed cause). A second, narrow model call for the problem and the fix, or indexing the original text for search (Part A): possible next steps, not tried before CP3.
+**Led by:** 李原誌
 
 ## 2026-12-16 — Model calls: prompt cache off, so runs repeat
 **What:** `llm.py` sends `"cache_prompt": false` with every request, so `llama-server` computes the whole prompt each time instead of reusing the cached start of the previous one. The server keeps two slots (`-np 2`).
