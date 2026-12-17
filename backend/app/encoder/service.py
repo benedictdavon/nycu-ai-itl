@@ -102,7 +102,8 @@ def _unused_answers(draft: RecordDraft, follow_ups: list[FollowUp]) -> list[str]
     matched the field name, and "lab" matched inside "label".
 
     The gap is published if left empty, and becomes the change "{gap}: {answer}" if filled in
-    (frontend draft.ts), so it reads as a fact and has no final period.
+    (frontend draft.ts), so it reads as a fact and has no final period. An answer addressed to
+    an AI is skipped: the #51 gap already covers it, and this gap would quote it.
     """
     # Not the gaps: a gap is a question, and "What was the result of the 5-year growth?" does
     # not use the answer "5 years" (prompt suite run 2026-11-29-0023).
@@ -112,7 +113,7 @@ def _unused_answers(draft: RecordDraft, follow_ups: list[FollowUp]) -> list[str]
     gaps = []
     for follow_up in follow_ups:
         answer = (follow_up.answer or "").strip()
-        if answer == SKIPPED:
+        if answer == SKIPPED or find_ai_instructions(answer):
             continue
         numbers = set(NUMBER.findall(answer))
         words = _words(" ".join(w for w in WORD.findall(answer.lower()) if w not in FILLER))

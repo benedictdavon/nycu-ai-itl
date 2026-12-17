@@ -228,7 +228,7 @@ describe("Check the draft: confirm", () => {
         "gaps",
       ].sort(),
     );
-    // The page does not show results, but saving must not wipe them (#49).
+    // Saving must not wipe the results (#49).
     expect(saved.results).toEqual(["Few colonies with the SOP wash volume"]);
     expect(screen.getByRole("status")).toHaveTextContent("Record confirmed");
     expect(screen.getByRole("status")).toHaveTextContent("Labmates can find it when they ask.");
