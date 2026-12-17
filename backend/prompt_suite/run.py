@@ -53,6 +53,7 @@ ENCODER_EXPECT = {
     "reason_includes",
     "no_reason_for",
     "has_troubleshooting",
+    "troubleshooting_includes",
     "has_gaps",
     "must_not_include",
     "no_invented_numbers",
@@ -182,6 +183,9 @@ def check_draft(
         and bool(draft.troubleshooting) != expect["has_troubleshooting"]
     ):
         failed.append(f"troubleshooting is {draft.troubleshooting!r}")
+    for phrase in expect.get("troubleshooting_includes", []):
+        if phrase.lower() not in (draft.troubleshooting or "").lower():
+            failed.append(f'troubleshooting does not say "{phrase}"')
     if expect.get("no_changes") and draft.changes:
         failed.append(f"changes are {[change.what for change in draft.changes]}, expected none")
     if "has_gaps" in expect and bool(draft.gaps) != expect["has_gaps"]:
