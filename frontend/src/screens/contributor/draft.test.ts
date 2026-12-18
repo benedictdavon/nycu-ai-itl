@@ -17,6 +17,7 @@ const DRAFT: RecordDraft = {
   contributors: ["Alex Chen"],
   project_tags: [],
   changes: [{ what: "Recovery 1 h at 37 °C", reason: null }],
+  results: ["Few colonies with the SOP wash volume"],
   troubleshooting: null,
   gaps: ["Antibiotic and plate used for selection", "How long the plates grew"],
 };
@@ -54,6 +55,7 @@ describe("buildDraft", () => {
         "contributors",
         "project_tags",
         "changes",
+        "results",
         "troubleshooting",
         "gaps",
       ].sort(),
@@ -69,6 +71,15 @@ describe("working copy", () => {
     expect(working.nextKey).toBe(11);
     expect(draftToSave(working).changes).toEqual(DRAFT.changes);
     expect(countEmptyGaps(working)).toBe(2);
+  });
+
+  it("keeps results through Save, an edit and Confirm (#49)", () => {
+    const working = toWorking(DRAFT, 1);
+    const edited = removeNumber({ ...working, procedure: "Transformation of strain X, again" }, "37 °C");
+
+    expect(draftToSave(working).results).toEqual(DRAFT.results);
+    expect(draftToSave(edited).results).toEqual(DRAFT.results);
+    expect(buildDraft(DRAFT, ["Ampicillin plate", ""]).results).toEqual(DRAFT.results);
   });
 
   it("removes one number from every text field and collapses the spaces it leaves", () => {

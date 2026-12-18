@@ -14,6 +14,7 @@
     "changes": [
       {"what": "Transfer at 30 V overnight instead of 100 V for 1 hour", "reason": "almost no signal at the expected size; the 150 kDa protein seemed to stay in the gel"}
     ],
+    "results": ["Almost no signal at the expected size after 100 V for 1 hour", "Clear signal at the expected size after 30 V overnight"],
     "troubleshooting": "Almost no signal at the expected size. Fixed by a longer transfer at lower voltage.",
     "gaps": []
   }

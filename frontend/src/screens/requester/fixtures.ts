@@ -19,6 +19,7 @@ export const SOURCE: LabRecord = {
       reason: "The cells clumped with the SOP wash volume. Used 50 ng plasmid.",
     },
   ],
+  results: [],
   troubleshooting: null,
   gaps: ["Antibiotic and plate used for selection"],
 };
