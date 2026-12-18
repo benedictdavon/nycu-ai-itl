@@ -82,4 +82,6 @@ Listing what not to say seems to prime Qwen3-4B to say it, and every stricter hi
 
 The last sentence is added by the check: the dropped sentence was the only one naming Alex Chen, and `hint.md` asks the hint to say whose record to read. A first version without it was judged weak for that reason by the independent review.
 
+**Since #60** ([results/2026-12-19-0301.md](results/2026-12-19-0301.md)): the hint sees only the record the full answer cited, and `competent-hint` says "Look at the cold wash step. The record by Alex Chen shows what helped." The automatic check fails on "cold wash". The check keeps it, since it has three of the five words of "One extra cold wash step added" and the check needs four. Allowing two missing words for parts of five or more would drop it; not tried before the CP3 cut-off. Kept as a known limit (prompt card).
+
 **Still a limit:** the check compares words, not meaning, so a hint that gives the fix in other words gets through, and a fix written only under "Problem and fix" is not compared. A hint is still "where to look", not a guarantee.
