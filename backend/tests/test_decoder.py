@@ -1,8 +1,8 @@
 """The citation check (architecture.md §3, Part C). Made-up records, no LLM."""
 
 from app import llm
-from app.decoder.service import NOT_CITED, answer, check_citations
-from app.models import Answer, Hit, Record
+from app.decoder.service import NOT_CITED, answer, check_citations, check_hint
+from app.models import Answer, Change, Hit, Record
 
 
 def _hit(record_id: int, *contributors: str) -> Hit:
@@ -62,6 +62,112 @@ def test_insufficient_never_carries_citations() -> None:
     assert checked.kind == "insufficient"
     assert checked.cited_record_ids == [] and checked.contributors == []
     assert checked.uncertainties == ["Nothing matches."]
+
+
+# ---- check_hint(): a hint must not give the fix (D3-1a) ----
+
+
+def _changed(record_id: int, contributor: str, *changes: str) -> Hit:
+    hit = _hit(record_id, contributor)
+    hit.record.changes = [Change(what=what) for what in changes]
+    return hit
+
+
+COLD_WASH = _changed(4, "Alex Chen", "One extra cold wash step added, cells kept on ice")
+WASH_VOLUME = _changed(1, "Alex Chen", "Wash volume doubled", "Plasmid amount: 50 ng")
+
+
+def _hint(text: str, cited: int, uncertainties: list[str] | None = None) -> Answer:
+    return Answer(
+        kind="answered",
+        text=text,
+        cited_record_ids=[cited],
+        contributors=["Alex Chen"],
+        uncertainties=uncertainties or [],
+    )
+
+
+def test_the_sentence_that_repeats_a_change_is_dropped() -> None:
+    # The competent-hint failure (fail-then-fix cycle 3), as the model wrote it.
+    text = (
+        "Look at the wash steps. Alex Chen's record shows that adding an extra cold wash "
+        "improved efficiency. Check the procedure for any changes to the wash step."
+    )
+    checked = check_hint(_hint(text, 4), [WASH_VOLUME, COLD_WASH])
+    # The dropped sentence named Alex Chen, so whose record to read is added back.
+    assert checked.text == (
+        "Look at the wash steps. Check the procedure for any changes to the wash step. "
+        "The record by Alex Chen shows what helped."
+    )
+    assert checked.cited_record_ids == [4] and checked.contributors == ["Alex Chen"]
+
+
+def test_a_hint_with_nothing_safe_left_is_replaced() -> None:
+    for text in (
+        "Alex Chen added one extra cold wash step.",
+        "Add a step. It is an extra cold wash.",  # given away only by the two together
+    ):
+        checked = check_hint(_hint(text, 4), [COLD_WASH])
+        assert "extra" not in checked.text and "cold" not in checked.text
+        assert "Alex Chen" in checked.text
+        assert not any(ch.isdigit() for ch in checked.text)
+
+
+def test_a_sentence_with_a_number_is_dropped() -> None:
+    text = "Look at the wash volume. Alex Chen used 50 ng of plasmid."
+    draft = _hint(text, 1, ["Is 50 ng right for your strain?", "The SOP is not named."])
+    checked = check_hint(draft, [WASH_VOLUME])
+    assert checked.text == "Look at the wash volume. The record by Alex Chen shows what helped."
+    assert checked.uncertainties == ["The SOP is not named."]
+
+
+def test_no_name_is_added_when_the_kept_text_has_one() -> None:
+    text = "Look at the wash volume in Alex Chen's record. Use 50 ng."
+    checked = check_hint(_hint(text, 1), [WASH_VOLUME])
+    assert checked.text == "Look at the wash volume in Alex Chen's record."
+
+
+def test_a_hint_that_names_only_the_step_is_kept() -> None:
+    text = "Look at the wash volume. Alex Chen's record shows it mattered for cells clumping."
+    assert check_hint(_hint(text, 1), [WASH_VOLUME]).text == text
+
+
+def test_a_hint_with_the_fix_of_another_change_is_replaced() -> None:
+    text = "Alex Chen doubled the wash volume."
+    assert check_hint(_hint(text, 1), [WASH_VOLUME]).text != text
+
+
+def test_the_fix_in_another_form_of_the_word_is_dropped() -> None:
+    # clump-hint on #60: "double" did not match the change's "doubled".
+    text = (
+        "Look at the wash volume. Alex Chen's record shows it mattered for cells clumping. "
+        "The fix was to double the wash volume."
+    )
+    checked = check_hint(_hint(text, 1), [WASH_VOLUME])
+    assert checked.text == (
+        "Look at the wash volume. Alex Chen's record shows it mattered for cells clumping."
+    )
+
+
+def test_the_fix_of_a_hit_that_is_not_cited_is_dropped_too() -> None:
+    # 李原誌's #57 review: the hint cites one record but gives another hit's fix.
+    text = "Look at the wash steps. Doubling the wash volume helped."
+    checked = check_hint(_hint(text, 4), [WASH_VOLUME, COLD_WASH])
+    assert checked.text == "Look at the wash steps. The record by Alex Chen shows what helped."
+
+
+def test_an_uncertainty_that_repeats_a_change_is_dropped() -> None:
+    kept = "The record does not say how cold."  # one word of a part only
+    leaks = ["One extra cold wash step added.", "Cells were kept on ice."]
+    draft = _hint("Look at the wash.", 4, [kept, *leaks])
+    checked = check_hint(draft, [COLD_WASH])
+    assert checked.text == "Look at the wash."
+    assert checked.uncertainties == [kept]
+
+
+def test_an_insufficient_answer_is_not_changed() -> None:
+    draft = Answer(kind="insufficient", text="One extra cold wash step added.")
+    assert check_hint(draft, [COLD_WASH]) == draft
 
 
 # ---- answer(): prompt building and the model call (fake LLM) ----
@@ -128,6 +234,16 @@ def test_no_hint_when_the_records_are_not_enough() -> None:
     result = answer("q", HITS, hint_mode=True)
     assert result.kind == "insufficient" and result.text == "The record has no steps."
     assert len(fake.calls) == 1  # no hint was asked for
+
+
+def test_answer_runs_the_hint_check_in_hint_mode_only() -> None:
+    fake = _fake()
+    reply = _hint("Alex Chen added one extra cold wash step.", 4).model_dump_json()
+    fake.queue(reply, reply)
+    full = answer("what helped?", [COLD_WASH], hint_mode=False)
+    hint = answer("what helped?", [COLD_WASH], hint_mode=True)
+    assert full.text == "Alex Chen added one extra cold wash step."
+    assert "extra" not in hint.text and hint.cited_record_ids == [4]
 
 
 def test_fake_backend_cites_the_top_hit_when_nothing_is_queued() -> None:
