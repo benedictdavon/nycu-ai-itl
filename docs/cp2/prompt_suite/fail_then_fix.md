@@ -78,7 +78,7 @@ Listing what not to say seems to prime Qwen3-4B to say it, and every stricter hi
 
 > Look at the wash steps. Check the procedure for any changes to the wash step. The record by Alex Chen shows what helped.
 
-`clump-hint` is unchanged ("Look at the wash volume. Alex Chen's record shows it mattered for cells clumping. …"), and the other five cases do not go through the check. Two of them (`clump`, `plasmid-amount`) worded their answers differently in the two runs, although the temperature is 0 and their code did not change: the model server does not give the same text every time, so compare runs by their checks, not their wording.
+`clump-hint` is unchanged ("Look at the wash volume. Alex Chen's record shows it mattered for cells clumping. …"), and the other five cases do not go through the check. Two of them (`clump`, `plasmid-amount`) worded their answers differently in the two runs, although the temperature is 0 and their code did not change: the model server did not give the same text every time. That was the prompt cache, turned off the same day (#59); runs since then repeat.
 
 The last sentence is added by the check: the dropped sentence was the only one naming Alex Chen, and `hint.md` asks the hint to say whose record to read. A first version without it was judged weak for that reason by the independent review.
 
