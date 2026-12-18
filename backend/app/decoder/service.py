@@ -44,15 +44,17 @@ _COMMON = {
 
 
 def _stem(word: str) -> str:
-    """A rough stem, so "adding", "added" and "add", or "steps" and "step", match."""
+    """A rough stem, so "adding", "added" and "add", "steps" and "step", or "doubled" and
+    "double" match."""
     for suffix in ("ing", "ed", "es", "s"):
         if word.endswith(suffix) and len(word) - len(suffix) >= 3:
-            return word[: -len(suffix)]
-    return word
+            word = word[: -len(suffix)]
+            break
+    return word[:-1] if word.endswith("e") and len(word) >= 4 else word
 
 
 def _words(text: str) -> set[str]:
-    return {_stem(w) for w in re.findall(r"[a-z0-9]+", text.lower())} - _COMMON
+    return {_stem(w) for w in re.findall(r"[a-z0-9]+", text.lower()) if w not in _COMMON}
 
 
 def _gives_away(text: str, record: Record) -> bool:

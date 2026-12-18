@@ -137,6 +137,18 @@ def test_a_hint_with_the_fix_of_another_change_is_replaced() -> None:
     assert check_hint(_hint(text, 1), [WASH_VOLUME]).text != text
 
 
+def test_the_fix_in_another_form_of_the_word_is_dropped() -> None:
+    # clump-hint on #60: "double" did not match the change's "doubled".
+    text = (
+        "Look at the wash volume. Alex Chen's record shows it mattered for cells clumping. "
+        "The fix was to double the wash volume."
+    )
+    checked = check_hint(_hint(text, 1), [WASH_VOLUME])
+    assert checked.text == (
+        "Look at the wash volume. Alex Chen's record shows it mattered for cells clumping."
+    )
+
+
 def test_the_fix_of_a_hit_that_is_not_cited_is_dropped_too() -> None:
     # 李原誌's #57 review: the hint cites one record but gives another hit's fix.
     text = "Look at the wash steps. Doubling the wash volume helped."
