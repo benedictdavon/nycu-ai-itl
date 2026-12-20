@@ -461,6 +461,18 @@ Second review and fixes: the human asked Claude (Claude Opus 5.5, `/impeccable`)
 - **Choices Claude made, for the human to check:** replacing an example that copied the case's own words, so a pass could not come from copying; the two stricter checks on existing cases; keeping the saved run of wording D (2026-12-10-1900) as evidence and listing the others only in cycle 6.
 - **Mistake, corrected:** Claude first recommended D after testing it on four cases only. The full run showed the guessed cause; the prompt was reverted before anything was committed.
 - **Update after Benedict's review (2026-12-16):** the human pasted Benedict's CP3 group message; Claude read the review on #53, checked it against run 2026-12-10-1900 (R04's `troubleshooting` there is "…the record does not specify what went wrong or what fixed it."), and replaced `has_troubleshooting: false` on `enc-no-reason` with "does not specify" in its `must_not_include`, as the review suggested, then updated the DECISIONS entry and cycle 6 to match. The suite was not rerun: the change only loosens one check, and the saved runs keep their own results.
+
+## Part B: review fixes on the #49 branch (branch `feat/part-a-results-field`, 2026-12-12)
+
+- **Who:** Claude Opus 5.5 (Claude Code) reviewed the Part B changes in Tommy's commit `5924aef`, ran them, and found that the new word check in `_unused_answers` searched the draft's JSON, so field names and parts of words counted as used ("The results were fine on agar" matched the key `results`). It changed the check to whole words of the draft's values, added `test_field_names_and_parts_of_words_do_not_count_as_used` (fails before the fix), ran the encoder suite on the real model (run `2026-12-12-0155`) and updated the encoder part of the prompt card. The human (李原誌, runnywolf) read Tommy's demo record, asked for the fix, marks the judged lines and reviews and tests everything before it is pushed.
+- **Prompts** (translated from Chinese): "This is his test"; "Please fix it".
+- **Choices Claude made, for the human to check:** dropping a final "s" on both sides, so "plate" and "plates" match; letters only in a word, so "96-well" gives "well"; the new known limits in the card (reasons copied or guessed, yes/no and repeated questions).
+
+## Part D review and README fixes on the #49 branch (branch `feat/part-a-results-field`, 2026-12-12)
+
+- **Who:** Claude Opus 5.5 (Claude Code) reviewed the Part D changes in Tommy's commit `5924aef`, ran the backend and frontend checks on the branch, fixed a stale comment in `frontend/src/api/types.ts` (results are now edited on Check the draft) and rewrote README step 1 and "Start over" from the README findings in Tommy's demo record (Steps 2 and 13) and 李原誌's solo run (no Node.js install link). The human (benedictdavon) chose what to fix and reviewed the diff before it was pushed.
+- **Prompts:** "Review it"; "Help me fix it" (the README findings from the two demo runs); "Yes" (commit and push to the #49 branch).
+
 ## Phase 3 steward rotation and freeze (branch `docs/steward-rotation-dec`, 2026-12-16)
 
 - **Who:** Claude Opus 5.5 (Claude Code) read the CP3 gap list, `DECISIONS.md` and the open PRs, proposed the rotation and the freeze, and wrote the five `DECISIONS.md` entries and this one.

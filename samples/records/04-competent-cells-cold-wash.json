@@ -14,6 +14,7 @@
     "changes": [
       {"what": "One extra cold wash step added, cells kept on ice", "reason": null}
     ],
+    "results": ["Efficiency about 10^4 colonies per microgram before the change", "Efficiency about 10^5 colonies per microgram after the change"],
     "troubleshooting": "Efficiency was about 10^4 colonies per microgram. The extra cold wash raised it to about 10^5.",
     "gaps": []
   }

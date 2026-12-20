@@ -6,9 +6,22 @@ This is the CP2 prototype for NYCU 535527 (AI in the Loop). The product is speci
 
 ## Run it
 
-You need [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you) and Node.js 22 or later. The commands work in PowerShell, Git Bash, macOS and Linux. Run them from the repo root.
+You need [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you) and [Node.js](https://nodejs.org/en/download) 22 or later (the LTS installer from that page, or any version manager; `node -v` should print `v22` or higher). The commands work in PowerShell, Git Bash, macOS and Linux. Run them from the repo root.
 
-**1. Settings.** Copy `.env.example` to `.env` in the repo root. With the default `LLM_BACKEND=fake`, everything runs without a model server: drafts copy the title and answers name the best search hit. For the real model, set the three `LLM_` lines; see [Model server](backend/README.md#model-server). `.env` is git-ignored; never commit it or show it on screen.
+**1. Settings.** Copy `.env.example` to `.env` in the repo root:
+
+```sh
+cp .env.example .env              # Git Bash, macOS, Linux
+Copy-Item .env.example .env       # PowerShell
+```
+
+`.env` is git-ignored; never commit it or show it on screen. Then pick one of three cases:
+
+- **No model server (the default).** Leave `LLM_BACKEND=fake`. Everything runs, but nothing is read by a model: drafts copy the title, answers name the best search hit, and there are no follow-up questions. Use it to check the setup, not to judge the answers.
+- **The team's model server.** Ask Darius for the server address and API key, and join the team's Tailscale network so the address is reachable. Then set `LLM_BACKEND=llama_server`, `LLM_BASE_URL=http://<address>:8080/v1` and `LLM_API_KEY=<key>`.
+- **Your own `llama-server`.** Start it as in [Model server](backend/README.md#model-server), then set `LLM_BACKEND=llama_server` and `LLM_BASE_URL=http://localhost:8080/v1`. Set `LLM_API_KEY` to the key in the server's `--api-key-file`, or leave it empty if the server has no key.
+
+After you start the server (step 4), <http://127.0.0.1:8000/api/health> shows which backend is in use.
 
 **2. Build the frontend.** The backend serves the built app, so build it before you start the server.
 
@@ -37,7 +50,7 @@ Open <http://127.0.0.1:8000>, pick a name, and try the flow below. <http://127.0
 
 **Two people at once.** Start the server with `--host 0.0.0.0` and have the second person open `http://<this laptop's IP>:8000`. If the network blocks that, use a second browser (or an incognito window) on the same laptop: the chosen name is kept per browser.
 
-**Start over.** Stop the server, delete `data/app.sqlite3` (and `data/uploads/` if present), and run the seed command again.
+**Start over.** Stop the server, delete `data/app.sqlite3` in the repo root (`../data/app.sqlite3` from `backend/`; also `data/uploads/` if present), and run the seed command again. Do the same if the server refuses to start with `OutdatedDatabaseError`: a newer version changed the database, and the old file holds only test data.
 
 ## Try it
 

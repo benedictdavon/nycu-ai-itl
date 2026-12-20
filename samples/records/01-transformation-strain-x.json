@@ -16,6 +16,7 @@
       {"what": "Plasmid amount: 50 ng", "reason": null},
       {"what": "Recovery step unchanged from the SOP", "reason": null}
     ],
+    "results": ["Few colonies with the SOP wash volume", "Normal colonies with the doubled wash volume"],
     "troubleshooting": "First attempt gave few colonies. Fixed by the wash change above.",
     "gaps": []
   }
