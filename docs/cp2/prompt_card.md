@@ -8,9 +8,9 @@ One section per prompt. The prompt files are the source of truth (architecture �
 |---|---|
 | **Task** | Answer a requester's question from the confirmed records that search returned, cite them and name their contributors (D3-1); give hints instead of a detailed answer when the requester asks (D3-1a); say what is missing when the records are not enough (D3-2). |
 | **Prompt files** | [`decoder/prompts/system.md`](../../backend/app/decoder/prompts/system.md), always. [`decoder/prompts/hint.md`](../../backend/app/decoder/prompts/hint.md), appended in hint mode. |
-| **Called by** | `decoder.answer()` in [`decoder/service.py`](../../backend/app/decoder/service.py), from `POST /api/ask` with the top 5 search hits. |
+| **Called by** | `decoder.answer()` in [`decoder/service.py`](../../backend/app/decoder/service.py), from `POST /api/ask` with the top 5 search hits. One model call; in hint mode two, unless the full answer is `insufficient` (see Enforced in code). |
 | **Model** | Qwen3-4B, Q8_0 GGUF, on `llama-server` that the team hosts (an RTX 4090 over Tailscale). Records go to no outside AI service (04 §5). |
-| **Settings** | Temperature 0. Qwen3 thinking off (`enable_thinking: false`). Prompt cache off (`cache_prompt: false`), so the same question gets the same answer. Output constrained to the JSON schema of `Answer` (`response_format`). 0.4–0.7 s per answer on the suite's cases. |
+| **Settings** | Temperature 0. Qwen3 thinking off (`enable_thinking: false`). Prompt cache off (`cache_prompt: false`), so the same question gets the same answer. Output constrained to the JSON schema of `Answer` (`response_format`). 0.4–0.7 s per call on the suite's cases when the server is idle, about twice that for a hint; up to 3.4 s while the shared GPU was busy (run 2026-12-19-0301). |
 
 ### Input
 
@@ -28,9 +28,11 @@ Problem and fix: First attempt gave few colonies. Fixed by the wash change above
 Changed from the base protocol: Wash volume doubled (why: cells clumped with the SOP wash volume)
 Changed from the base protocol: Plasmid amount: 50 ng
 Changed from the base protocol: Recovery step unchanged from the SOP
+Result (what was measured or seen): Few colonies with the SOP wash volume
+Result (what was measured or seen): Normal colonies with the doubled wash volume
 ```
 
-The labels "Problem and fix" and "Changed from the base protocol" are part of the prompt design: the system prompt explains them, and they stopped the model from reading a fix as the cause (fail-then-fix cycle 1).
+The labels "Problem and fix" and "Changed from the base protocol" are part of the prompt design: the system prompt explains them, and they stopped the model from reading a fix as the cause (fail-then-fix cycle 1). The `Result` lines (#49) explain themselves in the label; `system.md` does not mention them. In hint mode they are left out, because a result often states the fix ("Normal colonies with the doubled wash volume").
 
 ### Output
 
@@ -48,6 +50,7 @@ One `Answer` (`models.py`): `kind` (`answered` or `insufficient`), `text` (Markd
 ### Enforced in code, whatever the model does
 
 - **No hits, no model call:** the answer is `insufficient` straight away.
+- **Hint mode asks for the full answer first** (#60). If it is `insufficient`, that is the reply, so a hint never points to a record that does not answer the question. Otherwise the hint call sees only the records the full answer cited, without their results.
 - **Citation check:** cited ids that were not among the hits are dropped, and duplicates too. An `answered` answer with no valid citation left becomes `insufficient`. An `insufficient` answer never carries citations.
 - **Contributors** are recomputed from the cited records, never taken from the model.
 - **Hint check** (hint mode only, `check_hint`): a sentence that has a number, or that repeats a "Changed from the base protocol" line of any record search returned, cited or not, is dropped, and so is such an uncertainty; if no contributor is named any more, whose record to read is added. If no safe sentence is left, the hint is replaced with one written in code that names the contributors and points to their changes.
@@ -56,13 +59,14 @@ One `Answer` (`models.py`): `kind` (`answered` or `insufficient`), `text` (Markd
 
 ### Tested
 
-- Unit tests with a fake model: [`tests/test_decoder.py`](../../backend/tests/test_decoder.py) (citation check, hint check, no-hit path, prompt contents, hint mode).
-- The prompt suite against the real model: 7 decoder cases in [`prompt_suite/cases/decoder.json`](../../backend/prompt_suite/cases/decoder.json): typical, a value with no direction, no relevant record, two in hint mode, a record about a different case, and a question only a saved discussion answers. Latest run: 7 of 7 pass ([results](prompt_suite/results/2026-12-16-1409.md)).
+- Unit tests with a fake model: [`tests/test_decoder.py`](../../backend/tests/test_decoder.py) (citation check, hint check, no-hit path, prompt contents, results sent except in hint mode, hint mode asking for the full answer first and seeing only its cited records).
+- The prompt suite against the real model: 7 decoder cases in [`prompt_suite/cases/decoder.json`](../../backend/prompt_suite/cases/decoder.json): typical, a value with no direction, no relevant record, two in hint mode, a record about a different case, and a question only a saved discussion answers. Latest run: 6 of 7 pass the automatic checks ([results](prompt_suite/results/2026-12-19-0301.md)); `competent-hint` fails (see Known limits). Before #60: 7 of 7 ([results](prompt_suite/results/2026-12-17-1610.md)).
 - Fail-then-fix ([`fail_then_fix.md`](prompt_suite/fail_then_fix.md)): cause and fix swapped, fixed by record labels and rules; "increased to 50 ng", fixed by the direction rule; a hint that gives the fix, fixed by the hint check in code.
 
 ### Known limits
 
 - **The hint check compares words, not meaning.** A hint that says the fix in other words ("an additional chilled rinse" for "One extra cold wash step added") gets through, and a fix written only under "Problem and fix" is not compared. Present a hint as "where to look".
+- **Naming the step can name the fix** (`competent-hint`, since #60). The hint "Look at the cold wash step." points to a step that exists only because of the fix ("One extra cold wash step added"). It shares three of that change's five words, one short of what the check drops. Before #60 the hint said "the wash steps"; it changed when the hint started to see only the cited record. A looser match for long changes (all but two words for five or more) would drop it; not tried before the CP3 cut-off, since every change to the check needs the whole suite rerun.
 - **Any digit drops the sentence in a hint.** Lab names with digits ("BL21", "pUC19", "Transformation v2") are dropped too, and if nothing else is left the fixed hint is shown. This fails safe: the hint gets vaguer, never gives the fix.
 - **Small inferences beyond the record**, for example "the wash volume was too small" when the record says only that the cells clumped with the SOP volume, and the odd extra sentence that does not answer the question. The citations let the reader check against the source.
 - **Relevance is the model's call.** Search decides what counts as a hit; if tests show answers from unrelated hits, a search score threshold is the fallback (architecture §4).
