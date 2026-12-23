@@ -159,6 +159,7 @@ describe("other endpoints", () => {
       contributors: ["Alex Chen"],
       project_tags: [],
       changes: [],
+      results: [],
       troubleshooting: null,
       gaps: [],
     });

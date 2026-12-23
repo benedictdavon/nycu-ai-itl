@@ -51,7 +51,7 @@ function renderAt() {
 }
 
 describe("To review", () => {
-  it("says you are all caught up, with a link to Add a record, when there are no drafts", async () => {
+  it("tells a new person what the page is for, with a link to Add a record", async () => {
     localStorage.setItem("labknow.me", "Alex Chen");
     stubFetch((call) =>
       call.method === "GET" && call.path === "/api/records"
@@ -60,9 +60,43 @@ describe("To review", () => {
     );
     renderAt();
 
-    expect(await screen.findByRole("heading", { name: "You're all caught up" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Nothing to review yet" })).toBeInTheDocument();
+    expect(
+      screen.getByText(/When you add a record, LabKnow writes a draft summary of it and puts it here for you to check and confirm/),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Add a record" })).toHaveAttribute("href", "/add");
     expect(screen.queryByRole("heading", { name: "Drafts to check" })).not.toBeInTheDocument();
+  });
+
+  it("says you are all caught up when you have confirmed records but no drafts", async () => {
+    localStorage.setItem("labknow.me", "Alex Chen");
+    stubFetch((call) => {
+      if (call.method === "GET" && call.path === "/api/records") {
+        return call.search.get("status") === "confirmed"
+          ? jsonResponse(200, [record(3, { status: "confirmed", confirmed_by: "Alex Chen" })])
+          : jsonResponse(200, []);
+      }
+      return errorResponse(404);
+    });
+    renderAt();
+
+    expect(await screen.findByRole("heading", { name: "You're all caught up" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Nothing to review yet" })).not.toBeInTheDocument();
+  });
+
+  it("doesn't treat you as new when your confirmed records couldn't be loaded", async () => {
+    localStorage.setItem("labknow.me", "Alex Chen");
+    stubFetch((call) => {
+      if (call.method === "GET" && call.path === "/api/records") {
+        return call.search.get("status") === "confirmed" ? errorResponse(500) : jsonResponse(200, []);
+      }
+      return errorResponse(404);
+    });
+    renderAt();
+
+    expect(await screen.findByRole("heading", { name: "You're all caught up" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Nothing to review yet" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Confirmed by you" })).not.toBeInTheDocument();
   });
 
   it("links a discussion draft to its review, with the From a saved discussion origin", async () => {

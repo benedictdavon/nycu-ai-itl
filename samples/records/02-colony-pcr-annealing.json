@@ -14,6 +14,7 @@
     "changes": [
       {"what": "Annealing temperature raised from 55 C to 62 C", "reason": "non-specific bands at 55 C"}
     ],
+    "results": ["Several bands at 55 C, including a non-specific one below the expected size", "One clean band at the expected size at 62 C"],
     "troubleshooting": "Several bands at 55 C, including a non-specific one. Fixed by raising the annealing temperature to 62 C.",
     "gaps": []
   }

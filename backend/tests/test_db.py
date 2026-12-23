@@ -75,3 +75,14 @@ def test_old_database_is_refused() -> None:
     with pytest.raises(db.OutdatedDatabaseError, match="Delete it"):
         db.init_db(old)
     old.close()
+
+
+def test_search_index_without_results_is_refused() -> None:
+    old = db.connect(Path(":memory:"))
+    old.execute(
+        "CREATE VIRTUAL TABLE records_fts USING fts5(procedure, based_on, changes,"
+        " troubleshooting, project_tags, contributors)"
+    )
+    with pytest.raises(db.OutdatedDatabaseError, match="Delete it"):
+        db.init_db(old)
+    old.close()

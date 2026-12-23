@@ -376,6 +376,114 @@ Update after 李原誌's review of #47 (same day): Claude checked his seven poin
 - **Who:** Claude Opus 5.5 (Claude Code) mapped the CP3 deliverables to the team's CP3 drafts (Tommy's demo record, `tech.docx` and `my_view.docx`; 李原誌's `run.md`) and wrote `docs/cp3/final_report.md` (outline with an owner per section), `docs/cp3/evaluation_report.md` (the system evidence in §2, with TODOs for the user study) and `docs/cp3/demo_rehearsal.md` (runs, issues found, a draft DECISIONS.md entry). It did not copy teammates' text into the repo, so each owner adds their own section in their own PR. The human (benedictdavon) asked for it and reviews it before it is pushed.
 - **Prompts:** "now based on the docs inside CP3, what can we consolidate for CP3 submission?"; "Yes" (create the skeleton, draft the evaluation's system evidence, push the README fix).
 
+## Frontend first-use guidance (branch `feat/first-use-guidance`, 2026-12-10)
+
+- **Who:** Claude Opus 5.5 (Claude Code) read 03, `frontend/PRODUCT.md`, `DESIGN.md`, `SCREENS.md`, the screens and the session findings, proposed where the guidance goes and its exact wording, then, after the human approved the proposal unchanged, wrote all the code, tests, the `SCREENS.md` changes and the "Frontend: first-use guidance" entry in `docs/DECISIONS.md`. The human (benedictdavon) set the task and approved the proposal. The human reviews and tests everything before the PR.
+- **Choices Claude made, for the human to check:** the panel sits in Ask's side column (under the form at phone width), not above the form; it is a native `<details>` that stays reopenable; "closed" is kept per person, not per browser; the example question matches sample record 01; the new To review text shows when the person has confirmed no records.
+
+### Prompts
+
+    Task: add first-use guidance to the LabKnow frontend, then review it with /impeccable. Work only in Part D (`frontend/`), plus one `docs/DECISIONS.md` entry and the prompt log. Follow CLAUDE.md.
+
+    ## Why
+    In CP2 user session 2 (Nov 22), both participants "did not understand how it works" until Benedict explained it (docs/cp2/design_rationale.md §1, around line 38; docs/cp2/evaluation_report.md §1.3 and §2). The CP1 success criterion (docs/cp1/04_evaluation_plan.md §1) counts success only "without needing additional clarification". The structured user study starts Dec 10, so this change must be small, stable and merged before then. The goal: a new lab member can start using the tool without anyone explaining it.
+
+    ## Read first (before proposing anything)
+    - docs/cp1/03_interaction_design.md: what the product does. It decides; if code or other docs disagree, they are wrong.
+    - frontend/PRODUCT.md, frontend/DESIGN.md, frontend/SCREENS.md: product context, visual system, screen specs.
+    - frontend/src/screens/WhoScreen.tsx, frontend/src/screens/requester/AskScreen.tsx, frontend/src/screens/contributor/InboxScreen.tsx, frontend/src/screens/contributor/AddScreen.tsx (its "What happens next" column already exists, so reuse its pattern), frontend/src/components/Shell.tsx, and their tests.
+    - docs/cp2/design_rationale.md: why the design is the way it is.
+
+    ## Step 1: propose, then wait
+    Before you write any code, send me a short proposal:
+    - Where the guidance appears. Candidates: a short "How LabKnow works" explainer (contributors add records → the AI drafts → the contributor checks and confirms → others ask and get answers citing the records and naming who wrote them; if the records aren't enough, it helps find the right person), empty-state hints on Ask and To review, and the one-line explanation on /who.
+    - The exact wording of each piece of text.
+    - Whether it can be dismissed, and how.
+
+    Keep it minimal: plain words a biology lab member understands, no jargon like "encoder" or "M", no tour or modal library, and no new dependencies. Wait for my approval before you build.
+
+    ## Step 2: build
+    - Branch from up-to-date main: `feat/first-use-guidance`.
+    - Use the existing components and DESIGN.md tokens. It must work at phone width and meet the accessibility rules in SCREENS.md "Global".
+    - If something can be dismissed, wrap every localStorage read and write in try/catch (the app already uses the `labknow.me` key; follow that naming).
+    - Add or extend tests for the new behaviour.
+    - Run from frontend/: `npm run lint && npm run typecheck && npm test && npm run build`. Report any failure with its output; don't hide it.
+    - Add a docs/DECISIONS.md entry, "Frontend: first-use guidance": what you added, why (the session 2 finding), the alternative you rejected, and who led it (Benedict).
+    - Log the prompts that produced code or text in docs/AI_PROMPTS.md, as docs/AI_USAGE_GUIDELINES.md describes.
+
+    ## Step 3: review with /impeccable
+    Run /impeccable to critique the screens you changed (WhoScreen, AskScreen, InboxScreen, and Shell if you touched it) against frontend/DESIGN.md and PRODUCT.md. Focus on: whether a first-time user understands what to do in 30 seconds, clarity of the wording, visual hierarchy (the guidance must not crowd out the main action), phone width, and accessibility.
+
+    Report the findings as a ranked list: severity, file:line, and the proposed fix. Don't apply them yet. I'll choose which ones to fix, and you'll apply only those, rerun the checks, and show me the diff.
+
+    ## Rules
+    - Don't edit backend code, models.py, docs/cp1/, or other parts' files. If something needs them, stop and tell me.
+    - Don't push, open a PR or merge unless I ask. When I do, use .github/PULL_REQUEST_TEMPLATE.md and say which parts an AI wrote.
+    - Do only what this task asks. If you see a worthwhile extra, suggest it instead of building it.
+
+    try again
+
+    Approve
+
+Review and fixes: Claude ran `/impeccable critique` on the changed screens (a design-review agent and a detector agent, both Claude Opus 5.5) and reported eight ranked findings. The human chose to fix all eight in order; Claude applied them (wording on /who, the panel and To review; a line for an empty lab; the panel starts closed after a question; a heading in the panel; focus-ring padding; the `aria-describedby` order), with tests.
+
+    Start from finding one, fix it one by one
+
+Second review and fixes: the human asked Claude (Claude Opus 5.5, `/impeccable`) to review the working tree against the same rules, without editing. Claude ran the checks, looked at /who, /ask and /inbox in a browser on an empty database and with the sample records, and reported eleven ranked findings (no P0 or P1). Claude then planned a fix for each, with the exact new wording, and after the human approved the plan and the wording, applied it: "draft summary" and "names the labmate each record came from" in the panel, /who and To review; the empty-lab line moved to right after the "Not enough in the records" banner; a 44px tap area for the panel's "Add a record" link; the error shown before the example question on Ask; To review no longer treats someone as new when their confirmed records fail to load; less side padding on the panel's card; tests for each; and the matching `SCREENS.md` and `DECISIONS.md` updates.
+
+    Plan the fix for all that
+
+    Implement it all one by one, and after finish review your work based om your olan. Yes step 1 and 9 is fine
+## Issue #25 follow-ups (branch `fix/issue-25-frontend-followups`, 2026-11-25 to 2026-12-12)
+
+- **Who:** Claude Opus 5.5 (Claude Code) wrote `backend/tests/test_frontend_serving.py` and the wording change in `HelpStep.tsx` and `frontend/SCREENS.md` §7, then committed them and wrote the PR text. The human (benedictdavon) asked for it, read every line, and reviews and tests it before the merge.
+- **Changes:** tests for serving the built frontend (a real file, the SPA fallback, a JSON 404 for unknown `/api/...` paths, and `..` paths that must not leave `dist`); "No one's records match" becomes "No one else's records match", because suggest now leaves out the requester and anyone already asked.
+- An earlier copy of this work is on the unpushed branch `fix/part-d-issue-25`; this branch replaces it.
+
+### Prompts
+
+    Check the latest update, are there anything waiting for my reviews, etc
+
+    Do it, also I found this bug [two screenshots of the draft review screen]
+
+    check what are uncommited works
+
+    Yes commit unfinished works
+
+    push, and open a pr, draft me the PR message first
+
+    check the I read everyline
+## Part B: text addressed to an AI becomes a gap (branch `feat/encoder-ai-instructions`, #51, 2026-12-10)
+
+- **Who:** Claude Opus 5.5 (Claude Code) read the encoder, the decoder and the frontend's number check, proposed the split between Part B and Part D in a comment for #51, and wrote `find_ai_instructions`, the gap in `_with_rules`, the tests, the prompt-suite case, the prompt card, DECISIONS and this entry.
+- **Prompts** (translated from Chinese): "OK, next step" (after Claude suggested #51 as the next code PR); "OK" (to the #51 comment and to starting part 1).
+- **Choices Claude made, for the human to check:** the phrase list and its limits; checking the answers and the draft as well as the record; a gap that does not quote the text, because gaps reach the decoder; no change to `models.py`.
+
+## Part B: #52 tried and kept as a known limit (branch `fix/encoder-troubleshooting`, 2026-12-10)
+
+- **Who:** Claude Opus 5.5 (Claude Code) added the `enc-problem-fix` case and the `troubleshooting_includes` check, reproduced #52 on the team's model server, tried seven wordings, and wrote the test, the stricter checks, fail-then-fix cycle 6, the prompt card, DECISIONS and this entry.
+- **Prompts** (translated from Chinese): "What are the next steps for CP3?" (with Benedict's CP3 plan pasted); "OK, do 52 first"; "Use D" (after Claude compared wordings on four cases); after Claude found in the full run that D made the model guess a cause, and offered a second model call or a known limit, the human chose "Record it as a known limit".
+- **Choices Claude made, for the human to check:** replacing an example that copied the case's own words, so a pass could not come from copying; the two stricter checks on existing cases; keeping the saved run of wording D (2026-12-10-1900) as evidence and listing the others only in cycle 6.
+- **Mistake, corrected:** Claude first recommended D after testing it on four cases only. The full run showed the guessed cause; the prompt was reverted before anything was committed.
+- **Update after Benedict's review (2026-12-16):** the human pasted Benedict's CP3 group message; Claude read the review on #53, checked it against run 2026-12-10-1900 (R04's `troubleshooting` there is "…the record does not specify what went wrong or what fixed it."), and replaced `has_troubleshooting: false` on `enc-no-reason` with "does not specify" in its `must_not_include`, as the review suggested, then updated the DECISIONS entry and cycle 6 to match. The suite was not rerun: the change only loosens one check, and the saved runs keep their own results.
+
+## Part B: review fixes on the #49 branch (branch `feat/part-a-results-field`, 2026-12-12)
+
+- **Who:** Claude Opus 5.5 (Claude Code) reviewed the Part B changes in Tommy's commit `5924aef`, ran them, and found that the new word check in `_unused_answers` searched the draft's JSON, so field names and parts of words counted as used ("The results were fine on agar" matched the key `results`). It changed the check to whole words of the draft's values, added `test_field_names_and_parts_of_words_do_not_count_as_used` (fails before the fix), ran the encoder suite on the real model (run `2026-12-12-0155`) and updated the encoder part of the prompt card. The human (李原誌, runnywolf) read Tommy's demo record, asked for the fix, marks the judged lines and reviews and tests everything before it is pushed.
+- **Prompts** (translated from Chinese): "This is his test"; "Please fix it".
+- **Choices Claude made, for the human to check:** dropping a final "s" on both sides, so "plate" and "plates" match; letters only in a word, so "96-well" gives "well"; the new known limits in the card (reasons copied or guessed, yes/no and repeated questions).
+
+## Part D review and README fixes on the #49 branch (branch `feat/part-a-results-field`, 2026-12-12)
+
+- **Who:** Claude Opus 5.5 (Claude Code) reviewed the Part D changes in Tommy's commit `5924aef`, ran the backend and frontend checks on the branch, fixed a stale comment in `frontend/src/api/types.ts` (results are now edited on Check the draft) and rewrote README step 1 and "Start over" from the README findings in Tommy's demo record (Steps 2 and 13) and 李原誌's solo run (no Node.js install link). The human (benedictdavon) chose what to fix and reviewed the diff before it was pushed.
+- **Prompts:** "Review it"; "Help me fix it" (the README findings from the two demo runs); "Yes" (commit and push to the #49 branch).
+
+## Phase 3 steward rotation and freeze (branch `docs/steward-rotation-dec`, 2026-12-16)
+
+- **Who:** Claude Opus 5.5 (Claude Code) read the CP3 gap list, `DECISIONS.md` and the open PRs, proposed the rotation and the freeze, and wrote the five `DECISIONS.md` entries and this one.
+- **Prompts:** "draft the steward entry and the team message"; "Why we need to freeze on fri dec 18" (Claude answered that the course only requires the Dec 21 demo build; Dec 18 came from the plan); "Lets freeze it saturday"; "should we add liyuan to the stewards rotation" (yes, in case CP3 counts steward turns since CP2 only); "create a branch for this DECISIONS draft and push it".
+- **Human choices:** the Saturday freeze, adding 李原誌, and the merge order after #54 was merged first. The rotation was proposed to the team on LINE on Dec 16; this PR is where it is approved.
+
 ## CP3 report and demo video (branch `docs/cp3-skeleton`, 2026-12-23)
 
 - **Who:** Claude Code (Claude Opus 5.6) drafted report sections 1.1, 1.6, 2.1, 2.2, 3 and the examples in 4.3; ran the prompt suite on `cp3-demo` (`results/2026-12-23-1448.md`); and edited the demo video (subtitles, slides, cropping) from a recording by Benedict and Darius.

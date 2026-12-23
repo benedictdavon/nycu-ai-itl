@@ -2,8 +2,8 @@ import type { LabRecord } from "../../api/types";
 import { findNumbers, normaliseNumber, uncheckedNumbers } from "../../lib/numbers";
 
 /**
- * The text of the records an answer can draw on: procedure, based on, each change and the
- * troubleshooting. Gaps and tags are left out (SCREENS.md section 6).
+ * The text of the records an answer can draw on: procedure, based on, each change, the results
+ * (#49) and the troubleshooting. Gaps and tags are left out (SCREENS.md section 6).
  */
 export function sourceTexts(records: LabRecord[]): string[] {
   return records
@@ -11,6 +11,7 @@ export function sourceTexts(records: LabRecord[]): string[] {
       record.procedure,
       record.based_on ?? "",
       ...record.changes.flatMap((change) => [change.what, change.reason ?? ""]),
+      ...record.results, // demo M5: "80 ng" is only in the results
       record.troubleshooting ?? "",
     ])
     .filter((text) => text.length > 0);

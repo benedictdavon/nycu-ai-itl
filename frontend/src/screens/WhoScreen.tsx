@@ -24,9 +24,10 @@ export default function WhoScreen() {
     <Page>
       <div className="max-w-reading">
         <h1 className="type-display text-bench-ink">Who are you?</h1>
-        <p className="mt-3 type-body text-ink-secondary">
-          Pick your name. LabKnow uses it to credit the records you add and to show you drafts to
-          check. This prototype has no passwords.
+        <p className="mt-3 max-w-[62ch] type-body text-ink-secondary">
+          LabKnow answers lab questions from experiment records that your labmates have confirmed.
+          Each answer names the labmate each record came from. Pick your name to start. Your name
+          goes on the records you add. There are no passwords.
         </p>
 
         <div className="mt-8">

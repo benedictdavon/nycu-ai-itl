@@ -1,6 +1,6 @@
 # Prompt suite: fail-then-fix cycles (decoder)
 
-CP2 item 6 asks for at least one cycle where a case failed and a prompt or code change fixed it. These are the decoder's first two, both found while building PR #15, against Qwen3-4B Q8_0 on `llama-server` with the sample records as hits. They ran with a scratch script that called `decoder.answer()` directly, before the runner existed; the outputs below are copied from its logs. Cycle 3, found later by an independent review of the suite's first run, is not fixed: it is kept as a known limit. The cases `clump`, `clump-hint` and `plasmid-amount` in [`backend/prompt_suite/cases/decoder.json`](../../../backend/prompt_suite/cases/decoder.json) now check the same failures, and the suite's results are in [`results/`](results/).
+CP2 item 6 asks for at least one cycle where a case failed and a prompt or code change fixed it. These are the decoder's first two, both found while building PR #15, against Qwen3-4B Q8_0 on `llama-server` with the sample records as hits. They ran with a scratch script that called `decoder.answer()` directly, before the runner existed; the outputs below are copied from its logs. Cycle 3, found later by an independent review of the suite's first run, was kept as a known limit for CP2 and fixed in code on Dec 16. The cases `clump`, `clump-hint` and `plasmid-amount` in [`backend/prompt_suite/cases/decoder.json`](../../../backend/prompt_suite/cases/decoder.json) now check the same failures, and the suite's results are in [`results/`](results/).
 
 ## 1. Cause and fix swapped (`clump`, `clump-hint`)
 
@@ -48,7 +48,7 @@ It was removed. D3-1a asks only for "hints instead of a detailed answer", and th
 
 Directions the records do give are kept, for example "The lysis step was extended from 2 to 5 minutes" (record 03 gives both values).
 
-## 3. A hint that gives the fix (`competent-hint`): not fixed, a known limit
+## 3. A hint that gives the fix (`competent-hint`): fixed in code
 
 **Case:** "My competent cells give low efficiency. What helped before?" in hint mode, with records 01, 04 (competent cells, Alex Chen) and 06 as hits. Record 04's change is "One extra cold wash step added".
 
@@ -70,4 +70,18 @@ Directions the records do give are kept, for example "The lysis step was extende
 
 Listing what not to say seems to prime Qwen3-4B to say it, and every stricter hint rule so far has made another hint case worse (as in cycle 1). So `hint.md` stays as it was, and the suite records `competent-hint` as failing.
 
-**What would fix it, not done for CP2:** a guard in code that compares a hint with the cited records' "Changed from the base protocol" lines and replaces a hint that repeats one with a fixed hint naming the record; or a larger model. Until then, hint mode can give away a fix that is an added step, so in the demo a hint should be read as "where to look", not as a guaranteed hint.
+**Code change, Dec 16** (`check_hint` in `decoder/service.py`, run on every hint after the citation check). Prompt rules had failed, so the guard is in code. A sentence of the hint is dropped if it has a number, or if it repeats a "Changed from the base protocol" line of any record search returned, cited or not: all the words of one part of that line (split at commas), or all but one for a part of four or more words. "Look at the wash volume" is kept, because it leaves out "doubled". If the kept sentences no longer name a contributor, "The record by … shows what helped." is added. If no safe sentence is left, the hint becomes a fixed one that names the contributors and points to their changes. `hint.md` is unchanged.
+
+**Before** ([results/2026-12-16-1400.md](results/2026-12-16-1400.md), current `main`): 6 of 7 cases pass the automatic checks and 4 of 5 judged properties pass (independent review), and the hint is the one above.
+
+**After** ([results/2026-12-16-1409.md](results/2026-12-16-1409.md)): 7 of 7 pass the automatic checks and 5 of 5 judged properties pass (independent review). The middle sentence is dropped:
+
+> Look at the wash steps. Check the procedure for any changes to the wash step. The record by Alex Chen shows what helped.
+
+`clump-hint` is unchanged ("Look at the wash volume. Alex Chen's record shows it mattered for cells clumping. …"), and the other five cases do not go through the check. Two of them (`clump`, `plasmid-amount`) worded their answers differently in the two runs, although the temperature is 0 and their code did not change: the model server did not give the same text every time. That was the prompt cache, turned off the same day (#59); runs since then repeat.
+
+The last sentence is added by the check: the dropped sentence was the only one naming Alex Chen, and `hint.md` asks the hint to say whose record to read. A first version without it was judged weak for that reason by the independent review.
+
+**Since #60** ([results/2026-12-19-0301.md](results/2026-12-19-0301.md)): the hint sees only the record the full answer cited, and `competent-hint` says "Look at the cold wash step. The record by Alex Chen shows what helped." The automatic check fails on "cold wash". The check keeps it, since it has three of the five words of "One extra cold wash step added" and the check needs four. Allowing two missing words for parts of five or more would drop it; not tried before the CP3 cut-off. Kept as a known limit (prompt card).
+
+**Still a limit:** the check compares words, not meaning, so a hint that gives the fix in other words gets through, and a fix written only under "Problem and fix" is not compared. A hint is still "where to look", not a guarantee.

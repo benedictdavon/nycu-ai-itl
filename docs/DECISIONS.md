@@ -176,3 +176,83 @@ Recorded on Nov 29, when the design rationale was written. Details: `docs/cp2/de
 **Why:** We could not find a time before the CP2 deadline when all four of us were free. The prototype already ran end to end, so we traced the path and compared our sentences instead of building a new slice.
 **Alternative rejected:** Writing it up as if we had met (that would not be true); skipping the worksheet (we would lose the comparison of our four sentences and the cross-explanations).
 **Led by:** Benedict Davon Martono
+
+## 2026-12-10 — Frontend: first-use guidance
+**What:** Five small pieces of text so a new lab member can start without being told how LabKnow works:
+- On Ask, a "How LabKnow works" panel in the side column: the whole flow in four plain steps (a labmate adds a record, LabKnow writes a draft summary that the labmate checks and confirms, you ask and get an answer from confirmed records that names the labmate each record came from, and if the records aren't enough it helps you choose someone to ask). It is open until the person closes it; closing it is kept per person in `localStorage` (`labknow.howItWorksClosed`), and it can be opened again. Once something has been asked, it starts closed. Sources take its place when an answer has them.
+- An example question under the Ask box.
+- On Ask, when no one in the lab has confirmed a record, the "not enough" answer says so first and offers Add a record.
+- On To review, a new person (no drafts and nothing confirmed yet) sees "Nothing to review yet" and what the page is for, instead of "You're all caught up".
+- On Who are you, the first line now says what LabKnow does.
+
+It reuses the "What happens next" list from Add a record (now `components/StepList.tsx`) and adds no dependency. This replaces the Nov 29 choice not to add a first-use explanation before CP2, which was about the CP2 build; this change is for the structured study.
+**Why:** In the Nov 22 session both participants did not understand how the tool works until Benedict explained it (`docs/cp2/design_rationale.md` §1, `docs/cp2/evaluation_report.md` §1.3), and 04 §1 counts success only "without needing additional clarification". The structured study starts Dec 10.
+**Alternative rejected:** A step-by-step tour or a modal on first visit (a new library or a lot of new UI right before the study, and it blocks the main action instead of sitting beside it); a panel that disappears for good once dismissed (a person who closes it too early could not get it back).
+**Led by:** Benedict Davon Martono
+
+## 2026-12-10 — Part B: text addressed to an AI becomes a gap, checked in code (#51)
+**What:** `find_ai_instructions()` in `encoder/service.py` matches a fixed list of English phrasings ("ignore/disregard/forget … previous/above … instructions", "reply only with", "system prompt", "you are an AI …"). If the record, a follow-up answer or the model's draft matches, `_with_rules` adds the gap "The original record has text addressed to an AI. It is left out of this draft and should stay out". New prompt-suite case `enc-ai-instruction`. Part D's share, checking the fields the contributor edits in the "Before you confirm" panel, is proposed in #51.
+**Why:** In the Week 13 hidden-instruction test the model ignored the line, but nothing told the contributor, who could type it back into a field and confirm; the decoder then sends it to the model on every ask that finds the record. Gaps are already shown on the review screen and in the confirm panel, so this needs no change to `models.py` or the frontend. The gap does not quote the text: a gap left empty is published, and the decoder reads it ("Not recorded: …").
+**Alternative rejected:** A `warnings` field on `RecordView` or a new endpoint (changes `models.py`, needs every part owner's review before CP3); blocking confirm (a record may be about prompt testing on purpose); asking the model to find such text (it is the thing being tested). Known limit: paraphrases and other languages are not caught.
+**Led by:** 李原誌
+
+## 2026-12-10 — Part B: #52 (a problem dropped when its fix is a change) kept as a known limit
+**What:** No prompt change for #52. We added the case `enc-problem-fix`, a check that `troubleshooting` contains given phrases, and two stricter checks on existing cases (`enc-no-reason`: no "does not specify", the sentence one rejected wording added; `enc-short-observation`: no "possibly" or "strain X"). The limit is in the prompt card. Details: `docs/cp2/prompt_suite/fail_then_fix_encoder.md`, cycle 6.
+**Why:** Seven wordings of the `troubleshooting` line were tried on the real model. Each one that kept "low yield" made the model guess a reason, a cause or a direction of change in another case ("to improve efficiency", "possibly due to failed transformation or contamination", "increased plasmid dose"), which is the failure 04 §4 is about. A dropped problem is worse for search, but the contributor sees the original record next to the draft and can add it; a guessed cause looks like a fact.
+**Alternative rejected:** Keeping a wording that fixed #52 with a cost on another case (one looked acceptable on four cases, but the full run showed a guessed cause). A second, narrow model call for the problem and the fix, or indexing the original text for search (Part A): possible next steps, not tried before CP3.
+**Led by:** 李原誌
+
+## 2026-12-11 — A `results` field in M, stored and searched (#49, part 1)
+**What:** `RecordDraft` gets `results: list[str] = []`: what was measured or seen (a count, a size, a mass, a before/after value). Part A stores it with the rest of `M` (`records.data`, no table change) and adds a `results` column to the search index `records_fts`, filled by `index_record`. A database whose index has no `results` column is refused at start-up with `OutdatedDatabaseError`, like the `first_draft` change; delete `data/app.sqlite3` once and run the seeder again. The six sample records list their results. The encoder sends `RecordDraft`'s JSON schema to the model, but the demo run on Dec 11 showed that the schema alone is not enough: the model left `results` empty until the prompt described it. The other parts read it in the next entry: Part B's prompt line, Part C's `_format_record`, and Part D's review screen and record page.
+**Why:** Three of the four judged fails in run `2026-11-29-0027` are results left out of `M` (#49). A requester searching `M` cannot find a yield or an efficiency that is only in the raw text, and only `M` is searched (D2-3a).
+**Alternative rejected:** Putting results in `changes` (#40 showed that makes results look like changes); a prompt rule only, with no field (the model has nowhere to put them); searching the raw upload text (unreviewed text would become searchable); a migration that adds the column (there is no migration code, and `data/` holds only test data).
+**Led by:** Tommy To Ming Fung
+
+## 2026-12-11 — Fixes from the real-model demo run (#49, part 2)
+**What:** The demo run with the real model (Qwen3-4B, demo record L1–L6) found that a confirmed record often could not answer the question it was written for. Fixed without a new field in `M`:
+- Part B: the prompt describes `results`; a saved discussion is marked as one in the model's input, and the prompt asks for the question's topic and the answer in `procedure` (with an example on another topic). An answer in words that the draft does not use now becomes a gap, like an answer with numbers (#39); answers made only of filler words ("Yes.", "No, same as the SOP.") are not checked.
+- Part C: `_format_record` sends the results, labelled "Result (what was measured or seen)". Hint mode leaves them out, and asks for the full answer first: if the records are not enough, that is the reply, so a hint never points to a record without the answer.
+- Part D: Save draft and Confirm keep `results`; Check the draft shows and edits them (one per line, number check included); the record page lists them.
+**Why:** In the demo, Dana's glycerol record kept only its title, so "How do I make a glycerol stock?" got "not enough" after it was confirmed (L1, L3); Alex's discussion became two questions about itself, and the answer misled the requester (L5); a hint pointed to a record that the full answer then called not enough (L6). The prompt suite on the real model: 12 of 16 automatic checks before and after, the same four cases failing; in `enc-numbers`, already failing, `troubleshooting` is now empty because the problem went to `results`.
+**Alternative rejected:** A `steps` field in `M` for the method and a discussion's answer (needs every part owner's review; left for the team to discuss); sending the raw upload text to the decoder (unreviewed text, D2-3a); three more prompt sentences (open questions only, no stated facts as gaps, amounts in `procedure`), which the ablation on the real model showed did nothing or broke other cases; telling the hint prompt to stay "insufficient" (fixed L6 but made `clump-hint` give the fix away).
+**Led by:** Tommy To Ming Fung
+
+## 2026-12-16 — Decoder: hint check in code
+**What:** In hint mode, `check_hint` (`decoder/service.py`) runs after the citation check. It drops a sentence of the hint, or an uncertainty, that has a number or repeats a "Changed from the base protocol" line of any record search returned, cited or not (word overlap: every word of one part of the line, all but one for a part of four or more words). If the kept sentences no longer name a contributor, "The record by … shows what helped." is added. If no safe sentence is left, the hint is replaced with a fixed one that names the contributors and points to their changes. `hint.md` is unchanged.
+**Why:** `competent-hint` gave the fix ("adding an extra cold wash improved efficiency"), and the three stricter hint prompts tried in fail-then-fix cycle 3 each made another hint case worse. #49 also reported hints that state numbers. CLAUDE.md asks for guards in code. Decoder suite: 6 of 7 before, 7 of 7 after (`results/2026-12-16-1400.md`, `2026-12-16-1409.md`).
+**Alternative rejected:** Another prompt rule (cycle 3 showed it moves the failure to another case); replacing the whole hint whenever one sentence leaks (it lost "look at the wash steps", the part that makes it a hint); asking the model to check its own hint (a second call, and the same model that made the mistake).
+**Led by:** Darius Lung
+
+## 2026-12-16 — Model calls: prompt cache off, so runs repeat
+**What:** `llm.py` sends `"cache_prompt": false` with every request, so `llama-server` computes the whole prompt each time instead of reusing the cached start of the previous one. The server keeps two slots (`-np 2`).
+**Why:** At temperature 0, the same question got different answers depending on what was asked before. Two decoder suite runs of the same code a minute apart gave 6 and 5 of 7 (`results/2026-12-16-1435.md`, `1436.md`); in the second, `clump-hint` said "Try doubling the wash volume". Tested on the server: reusing part of a cached prompt, or sharing the GPU batch with another request, changes the reply; with the cache off, the same request gave the same reply every time. With the fix, three runs (one after an encoder request) gave identical answers in all 7 cases (`1438.md`, `1439.md`, `1440.md`). Cost: about 45 ms per request (50 ms instead of 6 for the decoder's prompt), against the 30 s limit. The new AI usage rule asks for before-and-after results, which only mean something if runs repeat.
+**Alternative rejected:** One slot (`-np 1`), which would also make two requests at the same moment repeatable, but a second user would wait for the first, and the user tests may have two people at once; so answers can still differ slightly when two people ask at the same moment. A fixed seed (temperature 0 already picks the most likely word; the difference comes from the arithmetic, not sampling).
+**Led by:** Darius Lung
+
+## 2026-12-16 — Phase 3 steward rotation and freeze
+**What:** One code steward a day until the demo freeze: Benedict (Wed Dec 16), Tommy (Thu Dec 17), Darius (Fri Dec 18) and 李原誌 (Sat Dec 19, until the cut-off). The steward reviews open PRs and merges approved ones once they are up to date with `main` and pass `ruff` and `pytest`; if the steward wrote the PR, another member approves it (charter §2). Order: #54 (merged Dec 16), #53, #55, the `results` PR (`feat/part-a-results-field`), #56, then the D02 sample discussion. **Cut-off:** Sat Dec 19, 21:00. The last commit on `main` is tagged `cp3-demo`; the user test sessions (from Sun Dec 20) and the Dec 21 demo both run on it.
+**Why:** Nothing had been merged since the `cp2` tag, and no steward had been recorded since Nov 28. The course says the version we demo on Dec 21 is the version we report, and the test sessions have to run on that same build. A turn for each member after CP2 also spreads the reviewing, which the CP2 feedback (Dec 14) asked for.
+**Alternative rejected:** One steward for every day (puts all the reviewing on one person again); no cut-off (a late merge would change the build in the middle of testing); freezing on Fri Dec 18 (one day less for reviews, and the first sessions cannot start before Sun Dec 20 anyway).
+**Led by:** Benedict Davon Martono
+
+## 2026-12-16 — Code steward: Benedict
+**What:** Benedict is the code steward for Wed Dec 16 and merges the PRs approved that day.
+**Why:** The Phase 3 rotation above.
+
+## 2026-12-17 — Code steward: Tommy
+**What:** Tommy is the code steward for Thu Dec 17 and merges the PRs approved that day.
+**Why:** The Phase 3 rotation above.
+
+## 2026-12-18 — Code steward: Darius
+**What:** Darius is the code steward for Fri Dec 18 and merges the PRs approved that day.
+**Why:** The Phase 3 rotation above.
+
+## 2026-12-19 — Code steward: 李原誌
+**What:** 李原誌 is the code steward for Sat Dec 19 until the 21:00 cut-off, merges the PRs approved that day and tags the last commit `cp3-demo`.
+**Why:** The Phase 3 rotation above.
+
+## 2026-12-19 — Decoder: `competent-hint` after #60 kept as a known limit
+**What:** No change to `check_hint` for "Look at the cold wash step.", which `competent-hint` gives since #60 (the hint sees only the record the full answer cited). The prompt card lists it under Known limits; fail-then-fix cycle 3 has the run. Decoder suite: 6 of 7 (`results/2026-12-19-0301.md`).
+**Why:** The hint names the step, not what was done, and still says whose record to read. Catching it means allowing two missing words for long changes, and any change to the check needs the whole suite rerun and judged; the CP3 cut-off is 21:00 today. Agreed with Tommy on #60.
+**Alternative rejected:** Loosening the match now (untested before the freeze); giving the hint call all the hits again, as before #60 (brings back the hint that picked another record, demo record M5).
+**Led by:** Darius Lung
