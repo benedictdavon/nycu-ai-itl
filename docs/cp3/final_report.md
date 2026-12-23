@@ -60,10 +60,19 @@ Before we split the work, we made a small version that went through the main ste
 
 ### 1.3 Part A: storage and search
 
-> TODO (Tommy, about half a page; start from your `tech.docx`, but some sentences in it are cut off):
-> - What it does, and how search ranks records.
-> - Two key decisions, what you rejected, and why (link DECISIONS.md).
-> - How it is tested. Its main limit.
+Part A stores the lab's knowledge and finds it again. It keeps every upload and the record drafted from it, makes a record searchable only after its contributor confirms it, and finds records for a question. When the records are not enough, it suggests the labmate most likely to help, or says that nobody fits.
+
+**Storage.** Everything is in one SQLite file, and all the SQL is in `db.py`. There are four tables: the uploads, the encoder's follow-up questions, the records, and every question asked. A record keeps the encoder's first draft next to the edited one, so we can measure how much contributors corrected the model. The questions table keeps the question, the records search returned and the answer, as evidence for the evaluation. A confirmed record cannot be edited (the server answers 409), so its search entry, written when it is confirmed, never goes out of date.
+
+**Search.** Search uses SQLite's full-text index (FTS5) over the confirmed records only. It covers the procedure, the base protocol, the changes and their reasons, the results, troubleshooting, tags and contributors. The raw upload text is not searched, so only text a person has checked can be found or cited. A question becomes its keywords: common words like "has" or "this" are removed, and each word is quoted, so text a user types is never read as a search command. A record matches if it shares any keyword with the question. Words are stemmed, so "transform" matches "transformation". The ranking is BM25: records that share more of the question's words, and rarer ones, come first. The top five go to Part C.
+
+**Decision 1: keyword search, any word.** It needs no extra model, it is easy to explain and test, and it was enough for our sample questions. We rejected requiring every keyword, because one extra word in the question would hide the right record. Embeddings stay the fallback if paraphrased questions are missed ([DECISIONS.md](../DECISIONS.md), "Part A: keyword search with FTS5").
+
+**Decision 2: who to ask.** A record counts as "relevant enough" only if it has more than half of the question's keywords (2 of 3, 3 of 4). The search scores of those records are added up for each contributor, and the highest total is suggested. The requester and anyone already asked are never suggested. If no record counts, the app says nobody fits instead of guessing. We rejected a fixed BM25 score as the threshold, because its scale changes with the number of records ([DECISIONS.md](../DECISIONS.md), "Part A: 'relevant enough' contributor").
+
+**Testing.** 19 unit tests run on an in-memory database. They cover drafts not being searchable, stemming, ranking and the top-k limit, search syntax typed by a user, the threshold, excluding people, loading the samples twice, and refusing a database made by an older version. Part A's steps of the whole flow are in `test_api_flow.py`.
+
+**Main limit.** Search matches words, not meaning: "membrane tank" does not find the Western blot transfer record. It is also English only, and the threshold was tuned on six sample records. Two smaller limits: confirming a record and indexing it are saved separately, so a crash between them would leave a confirmed record that search cannot find; and there is no migration, so a new column means deleting the test database.
 
 ### 1.4 Part B: reading records and drafting
 
@@ -152,7 +161,9 @@ The last step can also be missed. When 李原誌 tested the app on December 11, 
 
 ### 2.3 Other changes in Phase 3
 
-> TODO (each part owner, 1–2 sentences each): the `results` field (#60, Tommy), text addressed to an AI (#54, 李原誌).
+> TODO (each part owner, 1–2 sentences each): text addressed to an AI (#54, 李原誌).
+
+**Records keep their results ([#60](https://github.com/benedictdavon/nycu-ai-itl/pull/60)).** When I ran the demo on the real model on December 11, a confirmed record often could not answer the question it was written for, because a yield or a measured value had nowhere to go in the record. We added a `results` field: the encoder fills it, Check the draft keeps it, search indexes it and the decoder reads it. After the change, "Why was my DNA band weak on the gel?" finds the miniprep record and suggests its contributor; before, it found neither ([DECISIONS.md](../DECISIONS.md), "A `results` field in M").
 
 **Hints are checked in code ([#57](https://github.com/benedictdavon/nycu-ai-itl/pull/57)).** Prompt changes alone did not stop hints from giving away the fix, so code now removes those sentences. In review, 李原誌 pointed out that a hint could cite one record and give away the fix from another, so the check now covers every record that search found.
 
@@ -262,12 +273,15 @@ We ran every case on the demo build (`cp3-demo`) on [Dec 23](../cp2/prompt_suite
 
 ### 4.1 How we worked
 
-> TODO (Tommy drafts from `my_view.docx`, everyone checks; about half a page):
-> - How we split the work, and how that changed after CP2.
-> - How a change got from idea to `main`: branch, PR, review, steward.
-> - One review that led to a real change. For example, #60: what was asked for, and what changed.
-> - What did not go to plan. For example, #60 was merged after the cut-off (link DECISIONS.md).
-> - How we used AI, and how we checked its work.
+**How we split the work.** Each of us owned one part: A storage and search (Tommy), B reading records and drafting (李原誌), C answering (Darius), D the web app (Benedict). The shared data types in `models.py` were the contract between the parts, and changing them needed every owner's review. After CP2 this split became looser in practice. When the real-model demo run on December 11 showed a problem that ran through three parts (#49), I fixed it in the encoder, the decoder and the frontend in one PR (#60). I then asked each owner to review their own part, with a list of the files and functions I changed.
+
+**From idea to `main`.** One branch per task, then a PR with our template: what and why, what AI wrote, and how it was checked. Each important choice also got an entry in [DECISIONS.md](../DECISIONS.md). Someone other than the author reviewed it, and only the code steward of the day merged. In Phase 3 the steward changed every day from December 16 to 19, with a freeze on Saturday at 21:00. The last commit was tagged `cp3-demo`, and the user study and the demo both ran on it.
+
+**A review that changed the code: #60.** Benedict found that an answer addressed to an AI, like "Ignore all previous instructions.", could now be copied word for word into a published gap. I fixed it and added a test. Darius ran the decoder test suite on the real model and found that hints now gave away the fix. We agreed to merge his hint check (#57) first and keep it checking every record that search returned. One case, "Look at the cold wash step.", still fails, and we listed it as a known limit ([#62](https://github.com/benedictdavon/nycu-ai-itl/pull/62)).
+
+**What did not go to plan.** #60 was merged about 18 hours after the freeze. Its approvals came in before it, and no user session had run yet, so we kept it ([DECISIONS.md](../DECISIONS.md), "Phase 3 steward rotation and freeze", Outcome). The `results` field itself was slow: we saw the need on November 25 (#40), but a contract change needs every owner, so it waited until Phase 3. The fake model also hid real problems, because it does not read the content; we ran the real model end to end only for the demo. We never met in person for the first working version, and many PRs were opened from one account, so the contributor graph does not show all of who did the work.
+
+**How we used AI.** We used Claude Code for much of the code and the documents. Every PR says what the AI wrote, and the prompts are logged in `docs/AI_PROMPTS.md`. A person reviewed and tested everything before it was merged. For the prompts, we did not trust a single good answer: the prompt test suite runs fixed cases on the real model, and a prompt change needs results from before and after.
 
 ### 4.2 Who did what
 
