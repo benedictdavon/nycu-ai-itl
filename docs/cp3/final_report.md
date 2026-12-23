@@ -289,7 +289,7 @@ Claude Code helped draft sections 1.1, 1.6, 2.1, 2.2, 3 and the three points in 
 | Member | One thing that went well | One thing that did not | One thing I would do differently |
 |---|---|---|---|
 | Benedict | We showed mockups to lab members on Nov 8, before writing code. They told us what mattered most, and we built that first. | My frontend PR (#20) was far too big, more than 14,000 added lines including generated files. That is hard for anyone to review well. | Open one small PR for each screen, and ask for a review as soon as it works. |
-| Darius | TODO | TODO | TODO |
+| Darius | Setting up `llama-server` and running Qwen3-4B on it. It uses only about 7 GB of GPU memory, and it performed better than I expected. | Controlling the model with the system prompt, especially in hint mode. I tried three stricter prompts to stop hints from giving away the answer, and each made another hint worse. In the end I needed a check in code (#57). | Use clean AI agents, which have not seen the earlier discussion, to review ideas, results and code from the start. I found this very effective, though I don't think it would have changed our current results much. |
 | Tommy | TODO | TODO | TODO |
 | 李原誌 | TODO | TODO | TODO |
 
