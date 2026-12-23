@@ -232,7 +232,9 @@ We ran every case on the demo build (`cp3-demo`) on [Dec 23](../cp2/prompt_suite
 | Decoder (answers) | 6 of 7 | `competent-hint`: the hint names the step that gives away the fix |
 | Encoder (drafts) | 7 of 11 | `enc-complete`, `enc-numbers`, `enc-short-no-sop`: a needless follow-up question, and in the first two an empty field (the base protocol or the problem). `enc-problem-fix`: the problem ("low yield") is left out of the draft |
 
-> TODO (Darius for the decoder, 李原誌 for the encoder): mark the "To judge" lines in the Dec 23 results file, then add the hand-judged result here.
+**Judged by hand, decoder: 4 of 5 pass.** Darius marked these, starting from marks suggested by Claude Code. The one that fails is `competent-hint` again. One that passes still has a mistake: in `other-case`, the app correctly warns that the record does not give the insert size, but the answer itself says the record was about "a 3 kb insert", which came from the question.
+
+> TODO (李原誌 for the encoder): mark the "To judge" lines in the Dec 23 results file, then add the hand-judged result here.
 
 **What testing on the real model changed.** Our own demo run on Dec 11 found that a confirmed record often could not answer the question it was written for, because the draft left out results. No automated test had shown this, since those use a fake model. We added a `results` field across the whole tool (#60). In the CP2 run, 1 of 5 hand-judged encoder properties passed; in the [Dec 12 run](../cp2/prompt_suite/results/2026-12-12-0155.md), after the change, 5 of 5 did.
 
