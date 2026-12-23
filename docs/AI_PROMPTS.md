@@ -375,3 +375,9 @@ Update after 李原誌's review of #47 (same day): Claude checked his seven poin
 
 - **Who:** Claude Opus 5.5 (Claude Code) mapped the CP3 deliverables to the team's CP3 drafts (Tommy's demo record, `tech.docx` and `my_view.docx`; 李原誌's `run.md`) and wrote `docs/cp3/final_report.md` (outline with an owner per section), `docs/cp3/evaluation_report.md` (the system evidence in §2, with TODOs for the user study) and `docs/cp3/demo_rehearsal.md` (runs, issues found, a draft DECISIONS.md entry). It did not copy teammates' text into the repo, so each owner adds their own section in their own PR. The human (benedictdavon) asked for it and reviews it before it is pushed.
 - **Prompts:** "now based on the docs inside CP3, what can we consolidate for CP3 submission?"; "Yes" (create the skeleton, draft the evaluation's system evidence, push the README fix).
+
+## CP3 report and demo video (branch `docs/cp3-skeleton`, 2026-12-23)
+
+- **Who:** Claude Code (Claude Opus 5.6) drafted report sections 1.1, 1.6, 2.1, 2.2, 3 and the examples in 4.3; ran the prompt suite on `cp3-demo` (`results/2026-12-23-1448.md`); and edited the demo video (subtitles, slides, cropping) from a recording by Benedict and Darius.
+- **Prompts:** the user study notes and participants' answers, given by Benedict; "Model server is reachable, for technical, design, and team process, and retrospective just create placeholder so each author can fill it in"; the three "do differently" points, given by Benedict; "lets fill it in with my part, draft my part".
+- **For the human to check:** every number in section 3 against the session notes, and the wording of 4.3 with the whole team.

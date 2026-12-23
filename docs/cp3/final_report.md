@@ -1,61 +1,306 @@
-# CP3: Final Report
+# LabKnow: Final Report
 
-LabKnow, Group 17. Benedict Davon Martono, Darius Lung Wei Liang, Tommy To and 李原誌.
+Group 17: Benedict Davon Martono, Darius Lung Wei Liang, Tommy To Ming Fung and 李原誌. 535527, CP3, December 24, 2026.
 
-This is the CP3 final report (CP3 item 4). Each section has an owner. Each owner adds their section through their own pull request, so the contributor graph shows who wrote what. Replace each `TODO` block; keep the headings.
-
-The product is specified in [03 Interaction Design](../cp1/03_interaction_design.md); the evaluation is in full in [evaluation_report.md](evaluation_report.md); decisions are in [DECISIONS.md](../DECISIONS.md).
+<!--
+HOW TO FILL THIS IN
+- Replace every "> TODO" block with your text, then delete the TODO. Keep the headings.
+- Write in your own words. Short sentences, about the length given in each TODO.
+- Link a DECISIONS.md entry or a PR for each important claim: the graders open the links.
+- Describe the build we demoed: tag cp3-demo (5fc6372).
+- Before making the PDF, search for "TODO" and "<!--". Nothing may be left.
+-->
 
 ## 1. Technical: what we built and how it works
 
-One short overview, then one subsection per part. Each part says: its role, how it works, its key decisions (with the DECISIONS.md entry), how it is tested, and its limits. Keep each part to about one page.
+### 1.1 Overview
 
-### 1.0 Overview
+LabKnow is a web app for people who share a wet lab. One person adds a lab record, and other people can ask questions about it later and see who wrote it.
 
-> TODO (Benedict, scaffold): the stack and the one-process demo (architecture.md §1–§2), the data flow upload → draft `M` → contributor confirms → search → cited answer, `models.py` as the contract, and the model server (Qwen3-4B on `llama-server`, fake model for tests).
+A record goes through these steps:
 
-### 1.1 Part A: storage and search
+```text
+Add a record (paste text or upload a file)
+  -> the model writes a draft, and may ask up to two questions
+  -> the person who added it checks the draft and confirms it
+  -> the record can now be found by search
+Ask a question
+  -> search finds confirmed records
+  -> the model answers from those records only
+  -> the answer shows its sources and who wrote them
+```
 
-> TODO (Tommy): from `tech.docx`. The Word file has text cut off in several places (for example "We use standard-library is in db.py", "Confirm and index are two sepa"), so please paste it again from the original.
+If the records do not have the answer, the app says so and helps the person choose a labmate to ask. After they solve it, they can save the discussion as a new record.
 
-### 1.2 Part B: ingest and encoder
+The backend is Python with FastAPI, and the data is in one SQLite file. The frontend is React and TypeScript. FastAPI also serves the built frontend, so the whole app starts with one command.
 
-> TODO (李原誌): file reading, the encoder prompt, follow-up questions (at most two, in code), unused answers kept as gaps (#39), `results` (#49), and the encoder part of the prompt card.
+The model is Qwen3-4B. It runs on our own `llama-server`, on a lab machine that Darius looks after. We host it ourselves because keeping unpublished data inside the lab came up as a requirement in our CP1 interviews. The cost is that a 4B model makes more mistakes than a large one, so we put the important checks in code and ask a person to confirm every draft.
 
-### 1.3 Part C: decoder
+Before we split the work, we made a small version that went through the main steps with fake AI parts ([#13](https://github.com/benedictdavon/nycu-ai-itl/pull/13)). Claude Code wrote it, and I decided what it should cover and checked it. The data types that all parts share are in one file, `backend/app/models.py`. Everyone could then build their own part and replace the fake one. The fake model is still there for the tests, and for running the app without a model server.
 
-> TODO (Darius): the decoder prompt, the citation check in code, the "not enough" rule, hint mode (full answer first since #49), the model server and its setup.
+### 1.2 How we use AI
 
-### 1.4 Part D: frontend
+> TODO (Darius and 李原誌, about half a page). CP3 asks for all of these:
+> - **Approach:** which one we chose (one prompt, prompt + context, a workflow or an agent), and why not the others.
+> - **What the model decides, and what our code decides.** A two-column table works well.
+> - **When the AI is wrong:** what the user sees and can do.
+> - **When it is slow:** what the user sees.
+> - **When it is unavailable:** what the user sees, and whether their input is kept.
 
-> TODO (owner to agree): the five screens, Check the draft (number check, gaps, the inline confirm panel), the answer view with sources and contributors, and FastAPI serving the build.
+### 1.3 Part A: storage and search
 
-## 2. Design: UX decisions and what shaped them
+> TODO (Tommy, about half a page; start from your `tech.docx`, but some sentences in it are cut off):
+> - What it does, and how search ranks records.
+> - Two key decisions, what you rejected, and why (link DECISIONS.md).
+> - How it is tested. Its main limit.
 
-> TODO (Benedict): start from [design_rationale.md](../cp2/design_rationale.md) and add what changed in Phase 3 and why: `results` on Check the draft and the record page (#49, demo record Step 17), the "No one else's records" wording (#25), the confirm panel (李原誌's demo run: the second click is easy to miss), first-use guidance if it is built (session 2: both participants needed an explanation), and what the user study changed.
+### 1.4 Part B: reading records and drafting
+
+> TODO (李原誌, about half a page):
+> - What it does, including reading files and the follow-up questions.
+> - Two key decisions, what you rejected, and why (link DECISIONS.md).
+> - How it is tested. Its main limit.
+
+### 1.5 Part C: answering questions
+
+> TODO (Darius, about half a page):
+> - What it does, including the "not enough" answer and hint mode.
+> - Two key decisions, what you rejected, and why (link DECISIONS.md).
+> - How it is tested. Its main limit.
+
+### 1.6 Part D: the web app
+
+The app has these main screens:
+
+- **Who are you:** pick your name. There is no login.
+- **Ask:** type a question and read the answer with its sources. If the records are not enough, this screen also helps you choose who to ask.
+- **Add a record:** paste text or upload a PDF, Word, text or Markdown file, then answer up to two questions.
+- **Check the draft:** compare the draft with your original record, fix it and confirm it.
+- **To review:** the drafts that are waiting for you.
+- **Record page:** the confirmed record and its original text.
+
+Two people use it together by opening the same address in their own browsers and picking different names. When one person confirms a record, the other can find it with their next question.
+
+**Unsaved edits stop you from confirming.** On Check the draft, each row can be edited on its own. In the first version, if you typed in a row and then confirmed without saving that row, your text was lost, and a confirmed record cannot be edited. Now the app stops and shows the open row. We also thought about saving open rows automatically, but then every row would need its checks to run again when you publish ([DECISIONS.md](../DECISIONS.md), "open row edits block Save and Confirm").
+
+**Numbers are checked on the screen.** People read amounts and temperatures from the screen and use them at the bench, so a wrong number matters. The app compares the numbers in a draft with the original record, and the numbers with units in an answer with the cited records. It marks the ones it cannot find. This is a plain text comparison in code and does not use the model.
+
+I used Claude Code for almost all of the frontend code. I gave it the screen specs, decided how the app should behave, and tried the result in the browser. The PRs say which parts it wrote.
+
+The frontend has 171 passing tests. They use fake server replies, so they check the screens and not the quality of the answers. We found problems with the real model only by running the whole app ourselves, for example in [#30](https://github.com/benedictdavon/nycu-ai-itl/pull/30).
+
+The main limits are that there is no login, so anyone can pick any name, and there are no notifications. You have to open To review to see that a draft is waiting.
+
+## 2. Design: what we decided and what shaped it
+
+### 2.1 Main design decisions
+
+Three things shaped the design: the CP1 interviews with five people from one lab, the sessions with users, and what the model got wrong in our tests. The CP2 [design rationale](../cp2/design_rationale.md) has the full list. These four decisions mattered most.
+
+**1. A person confirms every record before anyone can find it.**
+This was already in our CP1 design. The sessions and our tests showed that it was needed: on November 8 both participants said they wanted answers they could verify, and later we saw the model write reasons that were not in the record. A draft cannot be found by search until the person who did the experiment checks and confirms it. This is extra work for that person. We kept it to one screen, where the draft is text to read and each row has an Edit button. We did not want a long form to fill in.
+
+![Check the draft, with a missing detail shown as a gap](img/check_the_draft.png)
+
+*Check the draft, with sample data. The yellow box shows a detail that the record does not have.*
+
+**2. Missing information is shown.**
+If a record does not say something, the draft lists it as a gap. The person can fill it in or leave it empty. If it stays empty, other people see it as "Not recorded", with the name of the person to ask. We thought about requiring every gap to be filled before confirming. We decided not to, because people often do not know every detail, and they might guess or leave the draft unfinished.
+
+**3. "Not enough in the records" is a normal answer.**
+When the records do not cover a question, the app says so and lists what is missing. Every answer that it does give shows its source and the person who wrote it, so the reader can check the original or ask that person.
+
+![An answer with its source and a detail that is not recorded](img/answer.png)
+
+*An answer, with sample data. It names the person and says what the record does not cover.*
+
+**4. The app never contacts anyone.**
+If you need to ask a labmate, you choose who. The app can suggest a person, but nothing is selected for you, and you send the message yourself. People in this lab already ask each other in person or on LINE, and we did not want to send messages in their name.
+
+### 2.2 What we learned from users, and what we changed
+
+We had three sessions with people from outside the team: screen mockups on November 8, the prototype on November 22, and the user study on December 22 (section 3).
+
+| What we saw | When | What we did |
+|---|---|---|
+| Both people wanted a clear flow and answers they could verify | Nov 8 | We built these first: visible steps when adding a record, number checks, gaps, and a last check before confirming |
+| Both people needed an explanation before they could use the app | Nov 22 | In Phase 3 we added short help text in the app ([#56](https://github.com/benedictdavon/nycu-ai-itl/pull/56)) |
+| They asked for file upload | Nov 22 | It was already planned, and was merged the same evening ([#32](https://github.com/benedictdavon/nycu-ai-itl/pull/32)) |
+| Two of the three people did not notice file upload | Dec 22 | Not fixed, because the demo version was already frozen |
+
+**The help text is the clearest change that came from users.** For CP2 we wrote down that people needed an explanation, but we did not change anything. The feedback on CP2 pointed this out, and it was fair. In Phase 3 we added a "How LabKnow works" panel next to the question box, an example question, and better text for people who open the app for the first time. The panel can be closed and opened again. We did not make a step-by-step tour, because it would get in the way of the question people came to ask. On December 22 all three people used the app without help, but only one of them was new to it.
+
+**File upload is the next thing to fix.** It is a second tab on Add a record, and "Paste text" is the one that is open first. I would show both options on the same screen, so nobody has to find the tab.
+
+The last step can also be missed. When 李原誌 tested the app on December 11, a record stayed a draft because the second button, "Confirm and publish", was not pressed. There is a fix with a clearer message on a branch, but it was not merged before the freeze, so the demo version still has this problem.
+
+### 2.3 Other changes in Phase 3
+
+> TODO (each part owner, 1–2 sentences each): the `results` field (#60, Tommy), the hint check in code (#57, Darius), the prompt cache turned off (#59, Darius), text addressed to an AI (#54, 李原誌).
 
 ## 3. Evaluation
 
-> TODO (Benedict): a two-page summary of [evaluation_report.md](evaluation_report.md): the evidence, what it shows against 04 §4, and what we would test with more time.
+<!-- Drafted by Claude Code from the session notes Benedict gave on Dec 23; Benedict checks every line. -->
+
+**In short:** three researchers from outside the team, all from the wet lab we designed for, used LabKnow on a real question about a labmate's experiments. With their current tools, neither of the two who searched could get the full answer: both still needed to ask the labmate. With LabKnow, once the labmate had logged the experiments, both got the answer without asking, and the labmate checked that the answers were correct. This is a small test on questions we had chosen. It shows that LabKnow can remove the repeated question once the knowledge is recorded. It does not show that a lab will keep recording it.
+
+### 3.1 User study: method
+
+We ran the study on Dec 22, 2026 on the build we demoed (`cp3-demo`, `5fc6372`), with the real model (Qwen3-4B).
+
+| Participant | Role in the lab | Role in the study | Earlier contact with the project |
+|---|---|---|---|
+| P1 | Second-year master's | Requester | CP1 interview; both CP2 sessions |
+| P2 | Second-year PhD | Contributor, whose experiments the others asked about | CP1 interview; both CP2 sessions |
+| P3 | Second-year master's | Requester | CP1 interview |
+
+1. **Before (current tools).** P1 and P3 each looked for information about P2's experiments the way they normally would: Google Drive, the lab NAS and Benchling.
+2. **Contributing.** P2 logged three records in LabKnow, once. P3 searched the same records, so P2 did not log anything again.
+3. **After (LabKnow).** P1 and P3 each asked LabKnow the same three questions.
+4. **Check and interview.** P2 checked whether the answers were correct. We then asked each participant for feedback.
+
+The questions and records are real lab data that we cannot disclose, so we do not reproduce them here. Times are approximate.
+
+### 3.2 User study: results
+
+| | Current tools | LabKnow |
+|---|---|---|
+| **P1** | About 5 minutes across Drive, NAS and Benchling. Nothing in Drive or NAS; one entry in Benchling, without enough detail | Each of the three answers found in under 15 seconds |
+| **P3** | About 3 minutes to find where the data was. Nothing in Drive or NAS; found in Benchling, without enough detail | Each of the three answers found in under 15 seconds |
+| **Still needed to ask P2** | **2 of 2** | **0 of 2** |
+| **Answers correct** | No full answer found | Yes, for both, checked by P2 |
+| **Needed help using the tool** | Not applicable | 0 of 2 |
+| **Cost to P2** | Would have to answer each person | About 2 minutes to enter, check and confirm three records, once. This leaves out finding the original records, because P2 already knew where they were |
+
+**The main result is the third row, not the time.** The search with current tools ended without a full answer, so the two times do not measure the same thing, and we do not claim a percentage speed-up. What changed is that the requesters no longer needed the person who ran the experiment. That is the problem we set out to reduce.
+
+**The contributor's work was reused.** P2 logged the records once and two people used them. While checking the drafts, P2 added details that LabKnow had pointed out as missing.
+
+**First use has improved since CP2.** On Nov 22, both participants needed an explanation before they could use the prototype. We then added first-use guidance (#56), and on Dec 22 no participant needed help. P1 and P2 had used the tool before, so P3 is the only first-time user behind this result.
+
+**What participants said:**
+
+- P2: "This webapp could help managing cross-experiments information transfer, 不錯" ("not bad", "nice").
+- P1: "This is helpful, but in the future I think if we could upload files, images, etc would be great."
+- P3 gave similar feedback to P1.
+
+**File upload is too easy to miss.** We asked P2 whether they would keep logging their real records, and the answer was "Yes if there's file upload option". LabKnow already has one: it accepts PDF, Word, text and Markdown files, but not photos or scanned pages. P1 asked for file upload too, and told us afterwards that they did not know it was there. So a feature that lab members asked for in CP2, and that we built, did not reach two of the three participants. We found this after the demo build was frozen, so it is not fixed. Making the option more visible is the first change we would make.
+
+### 3.3 Results against our CP1 plan
+
+Our CP1 plan aimed for five participants and a threshold of 4 out of 5. With three participants, of whom two searched, **we cannot say that any 4-out-of-5 threshold was met.** The table gives the raw results.
+
+| Criterion (CP1 evaluation plan, §4) | Result |
+|---|---|
+| Finds the right information within 5 minutes, without clarification | 2 of 2 requesters |
+| Explains it correctly and tells documented facts from missing ones | Not tested. P2 confirmed the answers were correct, but P1 and P3 only read them on screen; we did not ask them to explain the answers in their own words |
+| Useful for their experimental work | Positive comments from all three; not measured with a specific question |
+| Better than current practice | 2 of 2 requesters got what their own search had missed |
+| Contributor confirms a record within 5 minutes and would do it for real records | 1 contributor (we aimed for two): entered, checked and confirmed three records in about 2 minutes. P2 would do it for real records if they could upload files, which LabKnow supports but P2 had not noticed |
+| No invented detail presented as fact | P2 found the answers correct. Our own tests still show answers that go slightly beyond the record (§3.4) |
+
+We also did not test the reuse of a saved discussion with users, which the plan included. The team tested it on the real model only.
+
+### 3.4 System evidence: the prompt test suite
+
+The suite has 18 cases (7 decoder, 11 encoder) and runs on the same model as the demo. It uses made-up records. Properties are checked in code where possible, and the rest are judged by hand.
+
+We ran every case on the demo build (`cp3-demo`) on [Dec 23](../cp2/prompt_suite/results/2026-12-23-1448.md). **13 of 18 passed the automatic checks.** Every case took under 3 seconds.
+
+| Part | Automatic checks | What fails |
+|---|---|---|
+| Decoder (answers) | 6 of 7 | `competent-hint`: the hint names the step that gives away the fix |
+| Encoder (drafts) | 7 of 11 | `enc-complete`, `enc-numbers`, `enc-short-no-sop`: a needless follow-up question, and in the first two an empty field (the base protocol or the problem). `enc-problem-fix`: the problem ("low yield") is left out of the draft |
+
+> TODO (Darius for the decoder, 李原誌 for the encoder): mark the "To judge" lines in the Dec 23 results file, then add the hand-judged result here.
+
+**What testing on the real model changed.** Our own demo run on Dec 11 found that a confirmed record often could not answer the question it was written for, because the draft left out results. No automated test had shown this, since those use a fake model. We added a `results` field across the whole tool (#60). In the CP2 run, 1 of 5 hand-judged encoder properties passed; in the [Dec 12 run](../cp2/prompt_suite/results/2026-12-12-0155.md), after the change, 5 of 5 did.
+
+**What still goes wrong.** The model can say slightly more than the record does. In the Dec 23 run it answered that an annealing temperature was raised "to eliminate non-specific bands", but the record gives only the bands before and after, not a reason. In a rehearsal the same day, a record said a frozen stock "revived fine after 2 weeks", and the answer said the stock "lasted 2 weeks". This is why every answer links to its source and names the contributor, and why a contributor must confirm each draft before anyone can search it. These steps make such errors easier to catch; they do not prevent them.
+
+### 3.5 Limitations
+
+- **Small and familiar sample.** Three people from one lab, all interviewed in CP1; two had used earlier versions.
+- **We chose the questions, and the records contained the answers.** The study shows that LabKnow finds and explains what is recorded. It does not show how often real questions would be covered. We expect coverage to grow as people add records, but we did not test that, and more records could also make the right one harder to find.
+- **Fixed order.** Both requesters used their current tools first, so they already knew what they were looking for when they used LabKnow.
+- **Fresh records.** P2 logged the records for the session. In daily use, records would be older and may have been written with less care.
+- **The effort moves to the contributor.** Two minutes for three records is low, but we saw it only once, in a study session, and it leaves out the time to find the original records. P2 said they would keep doing it if they could upload files; we have not seen whether they do.
+- **Not independently checkable.** Because the questions are private, readers cannot verify the answers. P2, who judged them, was also a participant.
+- **Few records.** Search matches keywords, in English only. We did not test it on a large collection.
+
+### 3.6 What we would test with more time
+
+1. **Real questions over several weeks:** how many LabKnow can answer, and how often people still message a labmate.
+2. **Whether contributors keep recording** after the first week without being asked.
+3. **At least five requesters, including people new to the project,** with different but matched questions and half of them starting with LabKnow.
+4. **Search with many more records,** including questions worded differently from the record.
+5. **A more visible file upload,** to see whether people find it without being told, and support for images, which two participants asked for.
 
 ## 4. Team process
 
 ### 4.1 How we worked
 
-> TODO (everyone; first draft by Tommy in `my_view.docx`): four parts with one owner each and `models.py` as the contract; PRs with the template and a DECISIONS.md entry; a rotating code steward; how this changed in practice for the demo (cross-part fixes on one branch, then a review by each owner).
+> TODO (Tommy drafts from `my_view.docx`, everyone checks; about half a page):
+> - How we split the work, and how that changed after CP2.
+> - How a change got from idea to `main`: branch, PR, review, steward.
+> - One review that led to a real change. For example, #60: what was asked for, and what changed.
+> - What did not go to plan. For example, #60 was merged after the cut-off (link DECISIONS.md).
+> - How we used AI, and how we checked its work.
 
-### 4.2 Retrospective
+### 4.2 Who did what
 
-Each member adds their view; then we agree on one list.
+> TODO (each person fills in their own row; do not fill in someone else's). List PRs by number.
 
-**What went well**
+| Member | Built (with PRs) | Reviews and steward turns | Other work (testing, poster, video) | Report sections written |
+|---|---|---|---|---|
+| Benedict | First working version of the whole app (#13), the frontend (#20, #23, #30, #55), help text for new users (#56). Code written mostly with Claude Code | Steward on Nov 22 and Dec 16. Reviewed #24, #32, #44, #53, #54 and #60, and asked for changes on #44, #53 and #60 | Ran the three user sessions, wrote the run instructions in the README (#33) and the CP2 design rationale and evaluation report (#47), made the demo video with Darius | 1.1, 1.6, 2.1, 2.2, 3 |
+| Darius | TODO | TODO | TODO | TODO |
+| Tommy | TODO | TODO | TODO | TODO |
+| 李原誌 | TODO | TODO | TODO | TODO |
 
-> TODO (everyone)
+Claude Code helped draft sections 1.1, 1.6, 2.1, 2.2, 3 and the three points in 4.3, using our repository and session notes. Benedict checked them.
 
-**What did not go well**
+### 4.3 Retrospective
 
-> TODO (everyone)
+> TODO (everyone fills in one row, with a specific example, not "communication was good").
+
+| Member | One thing that went well | One thing that did not | One thing I would do differently |
+|---|---|---|---|
+| Benedict | We showed mockups to lab members on Nov 8, before writing code. They told us what mattered most, and we built that first. | My frontend PR (#20) was far too big, more than 14,000 added lines including generated files. That is hard for anyone to review well. | Open one small PR for each screen, and ask for a review as soon as it works. |
+| Darius | TODO | TODO | TODO |
+| Tommy | TODO | TODO | TODO |
+| 李原誌 | TODO | TODO | TODO |
 
 **Three things we would do differently**
 
-> TODO (everyone). Tommy's draft proposes: (1) split work by issue, not only by part; (2) run the real model end to end as soon as the server is up, and keep the demo questions as real-model checks; (3) count a contract change as done only when the demo uses it.
+<!-- The three points are from Benedict (Dec 23); Claude Code added the examples from the repository. Everyone checks them. The video uses the same three. -->
+
+1. **Split work by issue, not only by part.** Each of us owned one part. In the Dec 11 demo run on the real model, a confirmed record often could not answer the question it was written for, and the cause ran through the encoder, the web app and the decoder. Every part passed its own tests, so nobody saw it earlier. Next time, one person would own a user problem from start to finish, across all the parts it touches.
+2. **Start early, not close to the deadline.** For CP2, we merged two PRs after our own cut-off on submission day. For CP3, #60 was merged about 18 hours after the freeze, and we ran the user study on Dec 22, the day after the presentation. It showed that people miss the file upload, and by then we could not fix it. Next time, we would test with users at least two weeks before the deadline, so there is time to act on what we learn.
+3. **Be more proactive.** After CP2, nothing was merged from Nov 30 to Dec 15, and no code steward was recorded until Dec 16. Next time, we would name the next steward before each checkpoint ends, and have a short weekly check where each person says what they will finish and what is blocking them.
+
+### 4.4 GitHub contributor graph
+
+> TODO (Benedict, on December 24): add the screenshot, taken on submission day.
+
+Each member needs, for CP3: one more merged code PR since CP2, one PR that went through changes requested → updated → approved, and two steward turns.
+
+| Member | Code PR since CP2 | Full revision cycle | Steward turns (DECISIONS.md) |
+|---|---|---|---|
+| Benedict | #55, #56 | #20 | Nov 22, Dec 16 |
+| Darius | #57, #59 | #57 | from Sep 21, Dec 18 |
+| Tommy | #60 | #60 | Nov 20, Dec 17 |
+| 李原誌 | #53, #54 | #53 | Nov 21, Nov 28–29, Dec 19 |
+
+## Appendix: links
+
+- Repository: https://github.com/benedictdavon/nycu-ai-itl
+- Commit we demoed: [`5fc6372`](https://github.com/benedictdavon/nycu-ai-itl/commit/5fc63727b39f652f1a7b6521b5c3bcaa1adb88c0), tag `cp3-demo`
+- [README](https://github.com/benedictdavon/nycu-ai-itl/blob/main/README.md)
+- [DECISIONS.md](https://github.com/benedictdavon/nycu-ai-itl/blob/main/docs/DECISIONS.md)
+- [Evaluation plan (CP1)](https://github.com/benedictdavon/nycu-ai-itl/blob/main/docs/cp1/04_evaluation_plan.md)
+- [Prompt test suite results](https://github.com/benedictdavon/nycu-ai-itl/tree/main/docs/cp2/prompt_suite/results)
+- [AI usage guidelines](https://github.com/benedictdavon/nycu-ai-itl/blob/main/docs/AI_USAGE_GUIDELINES.md)
+- Demo video: TODO (link, or "in the zip")
+
+**Code changes after December 21:** none. TODO (Benedict): check again before submitting.
