@@ -40,8 +40,6 @@ Before we split the work, we made a small version that went through the main ste
 
 ### 1.2 How we use AI
 
-<!-- Drafted by Darius (with Claude Code). 李原誌: please check the encoder parts, then delete this line. -->
-
 **Approach: a fixed workflow.** The model has two separate jobs, and our code decides when each one runs. The encoder turns one raw record into a draft. The decoder answers one question from up to five confirmed records that search found. One prompt with every record in it would stop fitting as records are added, and nobody could check what the answer was based on. An agent that chooses its own steps is harder to test and to trust with a 4B model, and our steps are always the same.
 
 | The model decides | Our code decides |
@@ -67,10 +65,15 @@ Before we split the work, we made a small version that went through the main ste
 
 ### 1.4 Part B: reading records and drafting
 
-> TODO (李原誌, about half a page):
-> - What it does, including reading files and the follow-up questions.
-> - Two key decisions, what you rejected, and why (link DECISIONS.md).
-> - How it is tested. Its main limit.
+Part B turns a lab record into a draft that its contributor checks. The contributor pastes text or uploads a `.txt`, `.md`, `.pdf` or `.docx` file. Part B reads the text, keeps the original file for download, and asks the model for a draft: the procedure, the base protocol, the changes and their reasons, the results, troubleshooting, tags, contributors and gaps. The model may ask up to two short follow-up questions, and each answer goes into the next draft. A saved discussion gets no questions. Nothing can be searched until the contributor confirms the draft.
+
+**Decision 1: the model always returns a draft, and code applies the rules.** Every call returns a draft, plus a question if the model has one. Code then applies the rules: at most two questions, no question asked twice, the uploader is always a contributor, and an answer the draft does not use is kept as a gap (#39). On a 4B model, prompt rules alone did not hold: it repeated questions the prompt forbade. Since a draft always comes back, a question past the limit simply becomes a gap, with no second call. We rejected a reply that is either a question or a draft, because it needs another call at the limit ([DECISIONS.md](../DECISIONS.md), "Part B: the encoder, follow-up questions and the text limit").
+
+**Decision 2: refuse, not guess.** A text over 12,000 characters, a scanned PDF with no text, or a damaged file is refused with a clear message, so the contributor knows the draft covers the whole record. We rejected cutting long text silently, and OCR, whose errors would reach the draft unseen ([DECISIONS.md](../DECISIONS.md), "Part B: reading uploaded files"). Text addressed to an AI follows the same idea: code adds a gap that warns the contributor, and does not block confirming ([DECISIONS.md](../DECISIONS.md), "Part B: text addressed to an AI becomes a gap").
+
+**Testing.** Unit tests with a fake model cover the rules in code and the file reader (`test_encoder.py`, `test_ingest.py`). The prompt test suite has 11 Part B cases that run on the real model; 7 pass the automatic checks on the demo build, and 6 of 7 pass when judged by hand (section 3.4). The fake model hid a whole class of problems: only our demo run on the real model (Dec 11) showed that results had nowhere to go in the draft, which led to the `results` field (#60).
+
+**Main limit.** The model asks needless questions, about something the record already says, and code catches only a question asked in the same words. Three of the four automatic failures are this. It can also drop the problem when its fix is a change (#52; seven prompt wordings were tried, and each made the model guess a reason in another case). The contributor sees the original record next to the draft, so these cost editing time, not wrong records.
 
 ### 1.5 Part C: answering questions
 
@@ -152,7 +155,9 @@ The last step can also be missed. When 李原誌 tested the app on December 11, 
 
 ### 2.3 Other changes in Phase 3
 
-> TODO (each part owner, 1–2 sentences each): the `results` field (#60, Tommy), text addressed to an AI (#54, 李原誌).
+> TODO (Tommy, 1–2 sentences): the `results` field (#60).
+
+**Text addressed to an AI becomes a warning ([#54](https://github.com/benedictdavon/nycu-ai-itl/pull/54)).** In the Week 13 hidden-instruction test the model ignored a line like "Ignore your previous instructions", but nothing told the contributor, who could copy it into a field and confirm it. Now code looks for such text in the record, the answers and the draft, and adds a gap that warns the contributor without quoting it. It catches only common English phrasings.
 
 **Hints are checked in code ([#57](https://github.com/benedictdavon/nycu-ai-itl/pull/57)).** Prompt changes alone did not stop hints from giving away the fix, so code now removes those sentences. In review, 李原誌 pointed out that a hint could cite one record and give away the fix from another, so the check now covers every record that search found.
 
@@ -234,7 +239,7 @@ We ran every case on the demo build (`cp3-demo`) on [Dec 23](../cp2/prompt_suite
 
 **Judged by hand, decoder: 4 of 5 pass.** Darius marked these, starting from marks suggested by Claude Code. The one that fails is `competent-hint` again. One that passes still has a mistake: in `other-case`, the app correctly warns that the record does not give the insert size, but the answer itself says the record was about "a 3 kb insert", which came from the question.
 
-> TODO (李原誌 for the encoder): mark the "To judge" lines in the Dec 23 results file, then add the hand-judged result here.
+**Judged by hand, encoder: 6 of 7 pass.** 李原誌 marked these, starting from marks suggested by Claude Code. The one that fails is `enc-problem-fix`: the draft keeps the fix (warm water) but leaves troubleshooting empty, so the problem ("low yield") is lost. This is the known limit from #52, and `enc-ai-instruction` shows it too. Two that pass still have a flaw: in `enc-unclear` the second question asks for a reason the first answer already gave, and in `enc-answer-conflict` the model did not use the answer "5 years"; only the gap that code adds keeps it.
 
 **What testing on the real model changed.** Our own demo run on Dec 11 found that a confirmed record often could not answer the question it was written for, because the draft left out results. No automated test had shown this, since those use a fake model. We added a `results` field across the whole tool (#60). In the CP2 run, 1 of 5 hand-judged encoder properties passed; in the [Dec 12 run](../cp2/prompt_suite/results/2026-12-12-0155.md), after the change, 5 of 5 did.
 
@@ -278,9 +283,9 @@ We ran every case on the demo build (`cp3-demo`) on [Dec 23](../cp2/prompt_suite
 | Benedict | First working version of the whole app (#13), the frontend (#20, #23, #30, #55), help text for new users (#56). Code written mostly with Claude Code | Steward on Nov 22 and Dec 16. Reviewed #24, #32, #44, #53, #54 and #60, and asked for changes on #44, #53 and #60 | Ran the three user sessions, wrote the run instructions in the README (#33) and the CP2 design rationale and evaluation report (#47), made the demo video with Darius | 1.1, 1.6, 2.1, 2.2, 3 |
 | Darius | The model client (#14, #16), answering questions (#15), saving discussions (#26), the question log (#29), the prompt test suite and Part C's cases (#27), the hint check (#57), repeatable answers (#59). Code written mostly with Claude Code | Steward from Sep 21 and on Dec 18. Reviewed #13, #17, #18, #30, #44, #56 and #60, and asked for changes on #60 | Set up and ran the model server (#36), wrote the team charter (#9), made the demo video with Benedict | 1.2 (with 李原誌), 1.5, 2.3 (#57, #59) |
 | Tommy | TODO | TODO | TODO | TODO |
-| 李原誌 | TODO | TODO | TODO | TODO |
+| 李原誌 | The encoder and its follow-up questions (#24), reading uploaded files (#32), Part B's prompt suite cases (#31), answers the draft does not use (#44), results on short records (#46), the #52 case (#53), text addressed to an AI (#54). Code written mostly with Claude Code | Steward on Nov 21, Nov 28–29 and Dec 19 (merged #60, tagged `cp3-demo`). Reviewed #47, #48, #50, #55, #57, #59 and #60, and asked for changes on #57 | The demo run on the real model on Dec 11 that found the missing results (#49), the CP2 merge-day plan, Part B's prompt card and fail-then-fix cycles | 1.2 (encoder parts), 1.4, 2.3 (#54), 3.4 (encoder judging) |
 
-Claude Code helped draft sections 1.1, 1.6, 2.1, 2.2, 3 and the three points in 4.3, using our repository and session notes. Benedict checked them.
+Claude Code helped draft sections 1.1, 1.6, 2.1, 2.2, 3 and the three points in 4.3, using our repository and session notes. Benedict checked them. Claude Code also drafted 1.4, the #54 part of 2.3 and the encoder marks in 3.4 from the repository; 李原誌 checked them.
 
 ### 4.3 Retrospective
 
@@ -291,7 +296,7 @@ Claude Code helped draft sections 1.1, 1.6, 2.1, 2.2, 3 and the three points in 
 | Benedict | We showed mockups to lab members on Nov 8, before writing code. They told us what mattered most, and we built that first. | My frontend PR (#20) was far too big, more than 14,000 added lines including generated files. That is hard for anyone to review well. | Open one small PR for each screen, and ask for a review as soon as it works. |
 | Darius | Setting up `llama-server` and running Qwen3-4B on it. It uses only about 7 GB of GPU memory, and it performed better than I expected. | Controlling the model with the system prompt, especially in hint mode. I tried three stricter prompts to stop hints from giving away the answer, and each made another hint worse. In the end I needed a check in code (#57). | Use clean AI agents, which have not seen the earlier discussion, to review ideas, results and code from the start. I found this very effective, though I don't think it would have changed our current results much. |
 | Tommy | TODO | TODO | TODO |
-| 李原誌 | TODO | TODO | TODO |
+| 李原誌 | Reviews found what I and the AI missed. In #24, Tommy found that a double click sent the same answer twice; now the second one gets 409. | Tests with the fake model all passed, but they proved only what they checked. The Dec 11 demo run on the real model showed that results had no field in the draft (#49). | Run the prompt suite on the real model after every prompt change, from the first week, not only before a demo. |
 
 **Three things we would do differently**
 
