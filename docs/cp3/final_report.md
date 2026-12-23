@@ -40,12 +40,23 @@ Before we split the work, we made a small version that went through the main ste
 
 ### 1.2 How we use AI
 
-> TODO (Darius and 李原誌, about half a page). CP3 asks for all of these:
-> - **Approach:** which one we chose (one prompt, prompt + context, a workflow or an agent), and why not the others.
-> - **What the model decides, and what our code decides.** A two-column table works well.
-> - **When the AI is wrong:** what the user sees and can do.
-> - **When it is slow:** what the user sees.
-> - **When it is unavailable:** what the user sees, and whether their input is kept.
+<!-- Drafted by Darius (with Claude Code). 李原誌: please check the encoder parts, then delete this line. -->
+
+**Approach: a fixed workflow.** The model has two separate jobs, and our code decides when each one runs. The encoder turns one raw record into a draft. The decoder answers one question from up to five confirmed records that search found. One prompt with every record in it would stop fitting as records are added, and nobody could check what the answer was based on. An agent that chooses its own steps is harder to test and to trust with a 4B model, and our steps are always the same.
+
+| The model decides | Our code decides |
+|---|---|
+| What goes in each field of the draft | Whether a record can be searched: only after a person confirms it |
+| Whether to ask a follow-up question, and which one | How many questions it may ask: at most two per record |
+| Whether the records found answer the question | Which records it sees: the top five from search. With no hits, the model is not called |
+| The wording of the answer, and which records it cites | Whether each cited record was really found, and whose names are shown |
+| The wording of a hint | Whether a hint sentence is removed because it repeats a change or has a number |
+
+**When the AI is wrong.** The person who added the record sees the draft next to the original text, and can edit it before confirming. The reader of an answer sees its sources and can open them. The app also marks numbers it cannot find in the source. If the model cites nothing that search found, the answer becomes "not enough". These checks do not catch everything: a sentence can cite the right record and still say slightly more than it does (section 3.4).
+
+**When it is slow.** The screen shows a waiting card that counts the seconds and says it usually takes under 30. On the demo build every test case took under 3 seconds. The server stops waiting for the model after 120 seconds and reports an error.
+
+**When it is unavailable.** The app says "Can't reach the model" and offers Try again. What the person typed stays in the form. It never makes up a replacement answer. Confirmed records can still be opened, because that does not use the model.
 
 ### 1.3 Part A: storage and search
 
@@ -63,10 +74,15 @@ Before we split the work, we made a small version that went through the main ste
 
 ### 1.5 Part C: answering questions
 
-> TODO (Darius, about half a page):
-> - What it does, including the "not enough" answer and hint mode.
-> - Two key decisions, what you rejected, and why (link DECISIONS.md).
-> - How it is tested. Its main limit.
+Part C takes a question and the confirmed records that search found, and returns an answer with its sources. The answer is either "answered" or "not enough". If the records cover only part of the question, or a different case, it answers that part and lists what is missing. In hint mode, the reader gets a pointer to the step and the person, not the fix. Part C also saves a solved discussion as a draft record, which the person who answered must confirm, and logs every question and answer.
+
+**Decision 1: check citations in code.** The prompt tells the model to use only the records it was given, but a prompt cannot guarantee that. After every answer, our code removes any cited record that search did not return. If none is left, the answer becomes "not enough". The names shown come from the records, not from the model. We rejected using a minimum search score to decide what is "not enough", because the score belongs to Part A's search, which was not built yet ([DECISIONS.md](../DECISIONS.md), "When the decoder says 'not enough'").
+
+**Decision 2: check hints in code too.** A hint gave away the fix ("adding an extra cold wash"). I tried three stricter prompts, and each made another hint worse. Now code removes a hint sentence that has a number or repeats a change from a record. We rejected asking the model to check its own hint, because the same model made the mistake ([DECISIONS.md](../DECISIONS.md), "Decoder: hint check in code").
+
+**Testing.** The unit tests use a fake model and cover the checks in code. The prompt test suite has seven Part C cases that run on the real model; six pass on the demo build (section 3.4).
+
+**Main limit.** The hint check compares words, not meaning. The failing case is the hint "Look at the cold wash step", which names the step that was the fix. The citation check has a similar limit: it proves that a source exists, not that every sentence matches it.
 
 ### 1.6 Part D: the web app
 
@@ -136,7 +152,11 @@ The last step can also be missed. When 李原誌 tested the app on December 11, 
 
 ### 2.3 Other changes in Phase 3
 
-> TODO (each part owner, 1–2 sentences each): the `results` field (#60, Tommy), the hint check in code (#57, Darius), the prompt cache turned off (#59, Darius), text addressed to an AI (#54, 李原誌).
+> TODO (each part owner, 1–2 sentences each): the `results` field (#60, Tommy), text addressed to an AI (#54, 李原誌).
+
+**Hints are checked in code ([#57](https://github.com/benedictdavon/nycu-ai-itl/pull/57)).** Prompt changes alone did not stop hints from giving away the fix, so code now removes those sentences. In review, 李原誌 pointed out that a hint could cite one record and give away the fix from another, so the check now covers every record that search found.
+
+**The same question gets the same answer ([#59](https://github.com/benedictdavon/nycu-ai-itl/pull/59)).** Answers changed depending on what was asked before, even at temperature 0, because the model server reused part of the previous prompt. Turning that off costs about 45 ms per call and lets us compare test runs fairly. Two requests at the same moment can still differ slightly.
 
 ## 3. Evaluation
 
@@ -254,7 +274,7 @@ We ran every case on the demo build (`cp3-demo`) on [Dec 23](../cp2/prompt_suite
 | Member | Built (with PRs) | Reviews and steward turns | Other work (testing, poster, video) | Report sections written |
 |---|---|---|---|---|
 | Benedict | First working version of the whole app (#13), the frontend (#20, #23, #30, #55), help text for new users (#56). Code written mostly with Claude Code | Steward on Nov 22 and Dec 16. Reviewed #24, #32, #44, #53, #54 and #60, and asked for changes on #44, #53 and #60 | Ran the three user sessions, wrote the run instructions in the README (#33) and the CP2 design rationale and evaluation report (#47), made the demo video with Darius | 1.1, 1.6, 2.1, 2.2, 3 |
-| Darius | TODO | TODO | TODO | TODO |
+| Darius | The model client (#14, #16), answering questions (#15), saving discussions (#26), the question log (#29), the prompt test suite and Part C's cases (#27), the hint check (#57), repeatable answers (#59). Code written mostly with Claude Code | Steward from Sep 21 and on Dec 18. Reviewed #13, #17, #18, #30, #44, #56 and #60, and asked for changes on #60 | Set up and ran the model server (#36), wrote the team charter (#9), made the demo video with Benedict | 1.2 (with 李原誌), 1.5, 2.3 (#57, #59) |
 | Tommy | TODO | TODO | TODO | TODO |
 | 李原誌 | TODO | TODO | TODO | TODO |
 
