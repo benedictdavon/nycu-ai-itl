@@ -2,15 +2,6 @@
 
 Group 17: Benedict Davon Martono, Darius Lung Wei Liang, Tommy To Ming Fung and 李原誌. 535527, CP3, December 24, 2026.
 
-<!--
-HOW TO FILL THIS IN
-- Replace every "> TODO" block with your text, then delete the TODO. Keep the headings.
-- Write in your own words. Short sentences, about the length given in each TODO.
-- Link a DECISIONS.md entry or a PR for each important claim: the graders open the links.
-- Describe the build we demoed: tag cp3-demo (5fc6372).
-- Before making the PDF, search for "TODO" and "<!--". Nothing may be left.
--->
-
 ## 1. Technical: what we built and how it works
 
 ### 1.1 Overview
@@ -308,8 +299,6 @@ We ran every case on the demo build (`cp3-demo`) on [Dec 23](https://github.com/
 
 ### 4.2 Who did what
 
-> TODO (each person fills in their own row; do not fill in someone else's). List PRs by number.
-
 | Member | Built (with PRs) | Reviews and steward turns | Other work (testing, poster, video) | Report sections written |
 |---|---|---|---|---|
 | Benedict | First working version of the whole app (#13), the frontend (#20, #23, #30, #55), help text for new users (#56). Code written mostly with Claude Code | Steward on Nov 22 and Dec 16. Reviewed #24, #32, #44, #53, #54 and #60, and asked for changes on #44, #53 and #60 | Ran the three user sessions, wrote the run instructions in the README (#33) and the CP2 design rationale and evaluation report (#47), made the demo video with Darius | 1.1, 1.6, 2.1, 2.2, 3 |
@@ -320,8 +309,6 @@ We ran every case on the demo build (`cp3-demo`) on [Dec 23](https://github.com/
 Claude Code helped draft sections 1.1, 1.6, 2.1, 2.2, 3 and the three points in 4.3, using our repository and session notes. Benedict checked them. Claude Code also drafted 1.4, the #54 part of 2.3 and the encoder marks in 3.4 from the repository; 李原誌 checked them. Claude Code drafted 1.3, 2.3 (#60), 4.1 and Tommy's rows in 4.2 and 4.3 from Tommy's notes, the code and the PR history; Tommy checked them.
 
 ### 4.3 Retrospective
-
-> TODO (everyone fills in one row, with a specific example, not "communication was good").
 
 | Member | One thing that went well | One thing that did not | One thing I would do differently |
 |---|---|---|---|
@@ -338,7 +325,7 @@ Claude Code helped draft sections 1.1, 1.6, 2.1, 2.2, 3 and the three points in 
 
 ### 4.4 GitHub contributor graph
 
-> TODO (Benedict, on December 24): add the screenshot, taken on submission day.
+![GitHub contributor graph, December 24, 2026](img/contributor_graph.png)
 
 Each member needs, for CP3: one more merged code PR since CP2, one PR that went through changes requested → updated → approved, and two steward turns.
 
