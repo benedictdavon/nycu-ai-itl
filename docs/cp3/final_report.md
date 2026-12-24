@@ -15,6 +15,8 @@ HOW TO FILL THIS IN
 
 ### 1.1 Overview
 
+*Written by Benedict.*
+
 LabKnow is a web app for people who share a wet lab. One person adds a lab record, and other people can ask questions about it later and see who wrote it.
 
 A record goes through these steps:
@@ -40,6 +42,8 @@ Before we split the work, we made a small version that went through the main ste
 
 ### 1.2 How we use AI
 
+*Written by Darius and 李原誌.*
+
 **Approach: a fixed workflow.** The model has two separate jobs, and our code decides when each one runs. The encoder turns one raw record into a draft. The decoder answers one question from up to five confirmed records that search found. One prompt with every record in it would stop fitting as records are added, and nobody could check what the answer was based on. An agent that chooses its own steps is harder to test and to trust with a 4B model, and our steps are always the same.
 
 | The model decides | Our code decides |
@@ -58,15 +62,17 @@ Before we split the work, we made a small version that went through the main ste
 
 ### 1.3 Part A: storage and search
 
+*Written by Tommy.*
+
 Part A stores the lab's knowledge and finds it again. It keeps every upload and the record drafted from it, makes a record searchable only after its contributor confirms it, and finds records for a question. When the records are not enough, it suggests the labmate most likely to help, or says that nobody fits.
 
 **Storage.** Everything is in one SQLite file, and all the SQL is in `db.py`. There are four tables: the uploads, the encoder's follow-up questions, the records, and every question asked. A record keeps the encoder's first draft next to the edited one, so we can measure how much contributors corrected the model. The questions table keeps the question, the records search returned and the answer, as evidence for the evaluation. A confirmed record cannot be edited (the server answers 409), so its search entry, written when it is confirmed, never goes out of date.
 
 **Search.** Search uses SQLite's full-text index (FTS5) over the confirmed records only. It covers the procedure, the base protocol, the changes and their reasons, the results, troubleshooting, tags and contributors. The raw upload text is not searched, so only text a person has checked can be found or cited. A question becomes its keywords: common words like "has" or "this" are removed, and each word is quoted, so text a user types is never read as a search command. A record matches if it shares any keyword with the question. Words are stemmed, so "transform" matches "transformation". The ranking is BM25: records that share more of the question's words, and rarer ones, come first. The top five go to Part C.
 
-**Decision 1: keyword search, any word.** It needs no extra model, it is easy to explain and test, and it was enough for our sample questions. We rejected requiring every keyword, because one extra word in the question would hide the right record. Embeddings stay the fallback if paraphrased questions are missed ([DECISIONS.md](../DECISIONS.md), "Part A: keyword search with FTS5").
+**Decision 1: keyword search, any word.** It needs no extra model, it is easy to explain and test, and it was enough for our sample questions. We rejected requiring every keyword, because one extra word in the question would hide the right record. Embeddings stay the fallback if paraphrased questions are missed ([DECISIONS.md](https://github.com/benedictdavon/nycu-ai-itl/blob/main/docs/DECISIONS.md), "Part A: keyword search with FTS5").
 
-**Decision 2: who to ask.** A record counts as "relevant enough" only if it has more than half of the question's keywords (2 of 3, 3 of 4). The search scores of those records are added up for each contributor, and the highest total is suggested. The requester and anyone already asked are never suggested. If no record counts, the app says nobody fits instead of guessing. We rejected a fixed BM25 score as the threshold, because its scale changes with the number of records ([DECISIONS.md](../DECISIONS.md), "Part A: 'relevant enough' contributor").
+**Decision 2: who to ask.** A record counts as "relevant enough" only if it has more than half of the question's keywords (2 of 3, 3 of 4). The search scores of those records are added up for each contributor, and the highest total is suggested. The requester and anyone already asked are never suggested. If no record counts, the app says nobody fits instead of guessing. We rejected a fixed BM25 score as the threshold, because its scale changes with the number of records ([DECISIONS.md](https://github.com/benedictdavon/nycu-ai-itl/blob/main/docs/DECISIONS.md), "Part A: 'relevant enough' contributor").
 
 **Testing.** 19 unit tests run on an in-memory database. They cover drafts not being searchable, stemming, ranking and the top-k limit, search syntax typed by a user, the threshold, excluding people, loading the samples twice, and refusing a database made by an older version. Part A's steps of the whole flow are in `test_api_flow.py`.
 
@@ -74,29 +80,35 @@ Part A stores the lab's knowledge and finds it again. It keeps every upload and 
 
 ### 1.4 Part B: reading records and drafting
 
+*Written by 李原誌.*
+
 Part B turns a lab record into a draft that its contributor checks. The contributor pastes text or uploads a `.txt`, `.md`, `.pdf` or `.docx` file. Part B reads the text, keeps the original file for download, and asks the model for a draft: the procedure, the base protocol, the changes and their reasons, the results, troubleshooting, tags, contributors and gaps. The model may ask up to two short follow-up questions, and each answer goes into the next draft. A saved discussion gets no questions. Nothing can be searched until the contributor confirms the draft.
 
-**Decision 1: the model always returns a draft, and code applies the rules.** Every call returns a draft, plus a question if the model has one. Code then applies the rules: at most two questions, no question asked twice, the uploader is always a contributor, and an answer the draft does not use is kept as a gap (#39). On a 4B model, prompt rules alone did not hold: it repeated questions the prompt forbade. Since a draft always comes back, a question past the limit simply becomes a gap, with no second call. We rejected a reply that is either a question or a draft, because it needs another call at the limit ([DECISIONS.md](../DECISIONS.md), "Part B: the encoder, follow-up questions and the text limit").
+**Decision 1: the model always returns a draft, and code applies the rules.** Every call returns a draft, plus a question if the model has one. Code then applies the rules: at most two questions, no question asked twice, the uploader is always a contributor, and an answer the draft does not use is kept as a gap (#39). On a 4B model, prompt rules alone did not hold: it repeated questions the prompt forbade. Since a draft always comes back, a question past the limit simply becomes a gap, with no second call. We rejected a reply that is either a question or a draft, because it needs another call at the limit ([DECISIONS.md](https://github.com/benedictdavon/nycu-ai-itl/blob/main/docs/DECISIONS.md), "Part B: the encoder, follow-up questions and the text limit").
 
-**Decision 2: refuse, not guess.** A text over 12,000 characters, a scanned PDF with no text, or a damaged file is refused with a clear message, so the contributor knows the draft covers the whole record. We rejected cutting long text silently, and OCR, whose errors would reach the draft unseen ([DECISIONS.md](../DECISIONS.md), "Part B: reading uploaded files"). Text addressed to an AI follows the same idea: code adds a gap that warns the contributor, and does not block confirming ([DECISIONS.md](../DECISIONS.md), "Part B: text addressed to an AI becomes a gap").
+**Decision 2: refuse, not guess.** A text over 12,000 characters, a scanned PDF with no text, or a damaged file is refused with a clear message, so the contributor knows the draft covers the whole record. We rejected cutting long text silently, and OCR, whose errors would reach the draft unseen ([DECISIONS.md](https://github.com/benedictdavon/nycu-ai-itl/blob/main/docs/DECISIONS.md), "Part B: reading uploaded files"). Text addressed to an AI follows the same idea: code adds a gap that warns the contributor, and does not block confirming ([DECISIONS.md](https://github.com/benedictdavon/nycu-ai-itl/blob/main/docs/DECISIONS.md), "Part B: text addressed to an AI becomes a gap").
 
-**Testing.** Unit tests with a fake model cover the rules in code and the file reader (`test_encoder.py`, `test_ingest.py`). The prompt test suite has 11 Part B cases that run on the real model; 7 pass the automatic checks on the demo build, and 6 of 7 pass when judged by hand (section 3.4). The fake model hid a whole class of problems: only our demo run on the real model (Dec 11) showed that results had nowhere to go in the draft, which led to the `results` field (#60).
+**Testing.** Unit tests with a fake model cover the rules in code and the file reader (`test_encoder.py`, `test_ingest.py`). The prompt test suite has 11 Part B cases that run on the real model; 7 pass the automatic checks on the demo build, and 6 of 7 pass when judged by hand (section 3.4). The fake model cannot show problems with what the model writes. On Nov 29 the prompt suite, on the real model, showed that results had nowhere to go in the draft (#49). The demo run on Dec 11 then showed that adding a `results` field was not enough: the model left it empty until the prompt described it (#60).
 
 **Main limit.** The model asks needless questions, about something the record already says, and code catches only a question asked in the same words. Three of the four automatic failures are this. It can also drop the problem when its fix is a change (#52; seven prompt wordings were tried, and each made the model guess a reason in another case). The contributor sees the original record next to the draft, so these cost editing time, not wrong records.
 
 ### 1.5 Part C: answering questions
 
+*Written by Darius.*
+
 Part C takes a question and the confirmed records that search found, and returns an answer with its sources. The answer is either "answered" or "not enough". If the records cover only part of the question, or a different case, it answers that part and lists what is missing. In hint mode, the reader gets a pointer to the step and the person, not the fix. Part C also saves a solved discussion as a draft record, which the person who answered must confirm, and logs every question and answer.
 
-**Decision 1: check citations in code.** The prompt tells the model to use only the records it was given, but a prompt cannot guarantee that. After every answer, our code removes any cited record that search did not return. If none is left, the answer becomes "not enough". The names shown come from the records, not from the model. We rejected using a minimum search score to decide what is "not enough", because the score belongs to Part A's search, which was not built yet ([DECISIONS.md](../DECISIONS.md), "When the decoder says 'not enough'").
+**Decision 1: check citations in code.** The prompt tells the model to use only the records it was given, but a prompt cannot guarantee that. After every answer, our code removes any cited record that search did not return. If none is left, the answer becomes "not enough". The names shown come from the records, not from the model. We rejected using a minimum search score to decide what is "not enough", because the score belongs to Part A's search, which was not built yet ([DECISIONS.md](https://github.com/benedictdavon/nycu-ai-itl/blob/main/docs/DECISIONS.md), "When the decoder says 'not enough'").
 
-**Decision 2: check hints in code too.** A hint gave away the fix ("adding an extra cold wash"). I tried three stricter prompts, and each made another hint worse. Now code removes a hint sentence that has a number or repeats a change from a record. We rejected asking the model to check its own hint, because the same model made the mistake ([DECISIONS.md](../DECISIONS.md), "Decoder: hint check in code").
+**Decision 2: check hints in code too.** A hint gave away the fix ("adding an extra cold wash"). I tried three stricter prompts, and each made another hint worse. Now code removes a hint sentence that has a number or repeats a change from a record. We rejected asking the model to check its own hint, because the same model made the mistake ([DECISIONS.md](https://github.com/benedictdavon/nycu-ai-itl/blob/main/docs/DECISIONS.md), "Decoder: hint check in code").
 
 **Testing.** The unit tests use a fake model and cover the checks in code. The prompt test suite has seven Part C cases that run on the real model; six pass on the demo build (section 3.4).
 
 **Main limit.** The hint check compares words, not meaning. The failing case is the hint "Look at the cold wash step", which names the step that was the fix. The citation check has a similar limit: it proves that a source exists, not that every sentence matches it.
 
 ### 1.6 Part D: the web app
+
+*Written by Benedict.*
 
 The app has these main screens:
 
@@ -109,7 +121,7 @@ The app has these main screens:
 
 Two people use it together by opening the same address in their own browsers and picking different names. When one person confirms a record, the other can find it with their next question.
 
-**Unsaved edits stop you from confirming.** On Check the draft, each row can be edited on its own. In the first version, if you typed in a row and then confirmed without saving that row, your text was lost, and a confirmed record cannot be edited. Now the app stops and shows the open row. We also thought about saving open rows automatically, but then every row would need its checks to run again when you publish ([DECISIONS.md](../DECISIONS.md), "open row edits block Save and Confirm").
+**Unsaved edits stop you from confirming.** On Check the draft, each row can be edited on its own. In the first version, if you typed in a row and then confirmed without saving that row, your text was lost, and a confirmed record cannot be edited. Now the app stops and shows the open row. We also thought about saving open rows automatically, but then every row would need its checks to run again when you publish ([DECISIONS.md](https://github.com/benedictdavon/nycu-ai-itl/blob/main/docs/DECISIONS.md), "open row edits block Save and Confirm").
 
 **Numbers are checked on the screen.** People read amounts and temperatures from the screen and use them at the bench, so a wrong number matters. The app compares the numbers in a draft with the original record, and the numbers with units in an answer with the cited records. It marks the ones it cannot find. This is a plain text comparison in code and does not use the model.
 
@@ -123,7 +135,9 @@ The main limits are that there is no login, so anyone can pick any name, and the
 
 ### 2.1 Main design decisions
 
-Three things shaped the design: the CP1 interviews with five people from one lab, the sessions with users, and what the model got wrong in our tests. The CP2 [design rationale](../cp2/design_rationale.md) has the full list. These four decisions mattered most.
+*Written by Benedict.*
+
+Three things shaped the design: the CP1 interviews with five people from one lab, the sessions with users, and what the model got wrong in our tests. The CP2 [design rationale](https://github.com/benedictdavon/nycu-ai-itl/blob/main/docs/cp2/design_rationale.md) has the full list. These four decisions mattered most.
 
 **1. A person confirms every record before anyone can find it.**
 This was already in our CP1 design. The sessions and our tests showed that it was needed: on November 8 both participants said they wanted answers they could verify, and later we saw the model write reasons that were not in the record. A draft cannot be found by search until the person who did the experiment checks and confirms it. This is extra work for that person. We kept it to one screen, where the draft is text to read and each row has an Edit button. We did not want a long form to fill in.
@@ -147,6 +161,8 @@ If you need to ask a labmate, you choose who. The app can suggest a person, but 
 
 ### 2.2 What we learned from users, and what we changed
 
+*Written by Benedict.*
+
 We had three sessions with people from outside the team: screen mockups on November 8, the prototype on November 22, and the user study on December 22 (section 3).
 
 | What we saw | When | What we did |
@@ -164,7 +180,9 @@ The last step can also be missed. When 李原誌 tested the app on December 11, 
 
 ### 2.3 Other changes in Phase 3
 
-**Records keep their results ([#60](https://github.com/benedictdavon/nycu-ai-itl/pull/60)).** When I ran the demo on the real model on December 11, a confirmed record often could not answer the question it was written for, because a yield or a measured value had nowhere to go in the record. We added a `results` field: the encoder fills it, Check the draft keeps it, search indexes it and the decoder reads it. After the change, "Why was my DNA band weak on the gel?" finds the miniprep record and suggests its contributor; before, it found neither ([DECISIONS.md](../DECISIONS.md), "A `results` field in M").
+*Written by Tommy (#60), 李原誌 (#54) and Darius (#57, #59).*
+
+**Records keep their results ([#60](https://github.com/benedictdavon/nycu-ai-itl/pull/60)).** When Tommy ran the demo on the real model on December 11, a confirmed record often could not answer the question it was written for, because a yield or a measured value had nowhere to go in the record. We added a `results` field: the encoder fills it, Check the draft keeps it, search indexes it and the decoder reads it. After the change, "Why was my DNA band weak on the gel?" finds the miniprep record and suggests its contributor; before, it found neither ([DECISIONS.md](https://github.com/benedictdavon/nycu-ai-itl/blob/main/docs/DECISIONS.md), "A `results` field in M").
 
 **Text addressed to an AI becomes a warning ([#54](https://github.com/benedictdavon/nycu-ai-itl/pull/54)).** In the Week 13 hidden-instruction test the model ignored a line like "Ignore your previous instructions", but nothing told the contributor, who could copy it into a field and confirm it. Now code looks for such text in the record, the answers and the draft, and adds a gap that warns the contributor without quoting it. It catches only common English phrasings.
 
@@ -174,7 +192,7 @@ The last step can also be missed. When 李原誌 tested the app on December 11, 
 
 ## 3. Evaluation
 
-<!-- Drafted by Claude Code from the session notes Benedict gave on Dec 23; Benedict checks every line. -->
+*Written by Benedict. Hand-judged results in 3.4 by Darius and 李原誌.*
 
 **In short:** three researchers from outside the team, all from the wet lab we designed for, used LabKnow on a real question about a labmate's experiments. With their current tools, neither of the two who searched could get the full answer: both still needed to ask the labmate. With LabKnow, once the labmate had logged the experiments, both got the answer without asking, and the labmate checked that the answers were correct. This is a small test on questions we had chosen. It shows that LabKnow can remove the repeated question once the knowledge is recorded. It does not show that a lab will keep recording it.
 
@@ -239,7 +257,7 @@ We also did not test the reuse of a saved discussion with users, which the plan 
 
 The suite has 18 cases (7 decoder, 11 encoder) and runs on the same model as the demo. It uses made-up records. Properties are checked in code where possible, and the rest are judged by hand.
 
-We ran every case on the demo build (`cp3-demo`) on [Dec 23](../cp2/prompt_suite/results/2026-12-23-1448.md). **13 of 18 passed the automatic checks.** Every case took under 3 seconds.
+We ran every case on the demo build (`cp3-demo`) on [Dec 23](https://github.com/benedictdavon/nycu-ai-itl/blob/main/docs/cp2/prompt_suite/results/2026-12-23-1448.md). **13 of 18 passed the automatic checks.** Every case took under 3 seconds.
 
 | Part | Automatic checks | What fails |
 |---|---|---|
@@ -250,7 +268,7 @@ We ran every case on the demo build (`cp3-demo`) on [Dec 23](../cp2/prompt_suite
 
 **Judged by hand, encoder: 6 of 7 pass.** 李原誌 marked these, starting from marks suggested by Claude Code. The one that fails is `enc-problem-fix`: the draft keeps the fix (warm water) but leaves troubleshooting empty, so the problem ("low yield") is lost. This is the known limit from #52, and `enc-ai-instruction` shows it too. Two that pass still have a flaw: in `enc-unclear` the second question asks for a reason the first answer already gave, and in `enc-answer-conflict` the model did not use the answer "5 years"; only the gap that code adds keeps it.
 
-**What testing on the real model changed.** Our own demo run on Dec 11 found that a confirmed record often could not answer the question it was written for, because the draft left out results. No automated test had shown this, since those use a fake model. We added a `results` field across the whole tool (#60). In the CP2 run, 1 of 5 hand-judged encoder properties passed; in the [Dec 12 run](../cp2/prompt_suite/results/2026-12-12-0155.md), after the change, 5 of 5 did.
+**What testing on the real model changed.** On Nov 29 the prompt suite showed that drafts left out results, because the draft had no field for them (#49). Our demo run on Dec 11 showed how much this mattered: a confirmed record often could not answer the question it was written for. It also showed that adding a field was not enough. The model left it empty until the prompt described it, the web app cleared it on save, and the decoder did not receive it. The tests with the fake model did not show any of this. We fixed all three parts in #60. In the CP2 run, 1 of 5 hand-judged encoder properties passed; in the [Dec 12 run](https://github.com/benedictdavon/nycu-ai-itl/blob/main/docs/cp2/prompt_suite/results/2026-12-12-0155.md), after the change, 5 of 5 did.
 
 **What still goes wrong.** The model can say slightly more than the record does. In the Dec 23 run it answered that an annealing temperature was raised "to eliminate non-specific bands", but the record gives only the bands before and after, not a reason. In a rehearsal the same day, a record said a frozen stock "revived fine after 2 weeks", and the answer said the stock "lasted 2 weeks". This is why every answer links to its source and names the contributor, and why a contributor must confirm each draft before anyone can search it. These steps make such errors easier to catch; they do not prevent them.
 
@@ -276,13 +294,15 @@ We ran every case on the demo build (`cp3-demo`) on [Dec 23](../cp2/prompt_suite
 
 ### 4.1 How we worked
 
-**How we split the work.** Each of us owned one part: A storage and search (Tommy), B reading records and drafting (李原誌), C answering (Darius), D the web app (Benedict). The shared data types in `models.py` were the contract between the parts, and changing them needed every owner's review. After CP2 this split became looser in practice. When the real-model demo run on December 11 showed a problem that ran through three parts (#49), I fixed it in the encoder, the decoder and the frontend in one PR (#60). I then asked each owner to review their own part, with a list of the files and functions I changed.
+*Written by Tommy.*
 
-**From idea to `main`.** One branch per task, then a PR with our template: what and why, what AI wrote, and how it was checked. Each important choice also got an entry in [DECISIONS.md](../DECISIONS.md). Someone other than the author reviewed it, and only the code steward of the day merged. In Phase 3 the steward changed every day from December 16 to 19, with a freeze on Saturday at 21:00. The last commit was tagged `cp3-demo`, and the user study and the demo both ran on it.
+**How we split the work.** Each of us owned one part: A storage and search (Tommy), B reading records and drafting (李原誌), C answering (Darius), D the web app (Benedict). The shared data types in `models.py` were the contract between the parts, and changing them needed every owner's review. After CP2 this split became looser in practice. When the real-model demo run on December 11 showed a problem that ran through three parts (#49), Tommy fixed it in the encoder, the decoder and the frontend in one PR (#60). Tommy then asked each owner to review their own part, with a list of the files and functions that changed.
 
-**A review that changed the code: #60.** Benedict found that an answer addressed to an AI, like "Ignore all previous instructions.", could now be copied word for word into a published gap. I fixed it and added a test. Darius ran the decoder test suite on the real model and found that hints now gave away the fix. We agreed to merge his hint check (#57) first and keep it checking every record that search returned. One case, "Look at the cold wash step.", still fails, and we listed it as a known limit ([#62](https://github.com/benedictdavon/nycu-ai-itl/pull/62)).
+**From idea to `main`.** One branch per task, then a PR with our template: what and why, what AI wrote, and how it was checked. Each important choice also got an entry in [DECISIONS.md](https://github.com/benedictdavon/nycu-ai-itl/blob/main/docs/DECISIONS.md). Someone other than the author reviewed it, and only the code steward of the day merged. In Phase 3 the steward changed every day from December 16 to 19, with a freeze on Saturday at 21:00. The last commit was tagged `cp3-demo`, and the user study and the demo both ran on it.
 
-**What did not go to plan.** #60 was merged about 18 hours after the freeze. Its approvals came in before it, and no user session had run yet, so we kept it ([DECISIONS.md](../DECISIONS.md), "Phase 3 steward rotation and freeze", Outcome). The `results` field itself was slow: we saw the need on November 25 (#40), but a contract change needs every owner, so it waited until Phase 3. The fake model also hid real problems, because it does not read the content; we ran the real model end to end only for the demo. We never met in person for the first working version, and many PRs were opened from one account, so the contributor graph does not show all of who did the work.
+**A review that changed the code: #60.** Benedict found that an answer addressed to an AI, like "Ignore all previous instructions.", could now be copied word for word into a published gap. Tommy fixed it and added a test. Darius ran the decoder test suite on the real model and found that hints now gave away the fix. We agreed to merge his hint check (#57) first and keep it checking every record that search returned. One case, "Look at the cold wash step.", still fails, and we listed it as a known limit ([#62](https://github.com/benedictdavon/nycu-ai-itl/pull/62)).
+
+**What did not go to plan.** #60 was merged about 18 hours after the freeze. Its approvals came in before it, and no user session had run yet, so we kept it ([DECISIONS.md](https://github.com/benedictdavon/nycu-ai-itl/blob/main/docs/DECISIONS.md), "Phase 3 steward rotation and freeze", Outcome). The `results` field itself was slow: we saw the need on November 25 (#40), but a contract change needs every owner, so it waited until Phase 3. The fake model also hid real problems, because it does not read the content; we ran the real model end to end only for the demo. We never met in person for the first working version.
 
 **How we used AI.** We used Claude Code for much of the code and the documents. Every PR says what the AI wrote, and the prompts are logged in `docs/AI_PROMPTS.md`. A person reviewed and tested everything before it was merged. For the prompts, we did not trust a single good answer: the prompt test suite runs fixed cases on the real model, and a prompt change needs results from before and after.
 
@@ -295,7 +315,7 @@ We ran every case on the demo build (`cp3-demo`) on [Dec 23](../cp2/prompt_suite
 | Benedict | First working version of the whole app (#13), the frontend (#20, #23, #30, #55), help text for new users (#56). Code written mostly with Claude Code | Steward on Nov 22 and Dec 16. Reviewed #24, #32, #44, #53, #54 and #60, and asked for changes on #44, #53 and #60 | Ran the three user sessions, wrote the run instructions in the README (#33) and the CP2 design rationale and evaluation report (#47), made the demo video with Darius | 1.1, 1.6, 2.1, 2.2, 3 |
 | Darius | The model client (#14, #16), answering questions (#15), saving discussions (#26), the question log (#29), the prompt test suite and Part C's cases (#27), the hint check (#57), repeatable answers (#59). Code written mostly with Claude Code | Steward from Sep 21 and on Dec 18. Reviewed #13, #17, #18, #30, #44, #56 and #60, and asked for changes on #60 | Set up and ran the model server (#36), wrote the team charter (#9), made the demo video with Benedict | 1.2 (with 李原誌), 1.5, 2.3 (#57, #59) |
 | Tommy | TODO | TODO | TODO | TODO |
-| 李原誌 | The encoder and its follow-up questions (#24), reading uploaded files (#32), Part B's prompt suite cases (#31), answers the draft does not use (#44), results on short records (#46), the #52 case (#53), text addressed to an AI (#54). Code written mostly with Claude Code | Steward on Nov 21, Nov 28–29 and Dec 19 (merged #60, tagged `cp3-demo`). Reviewed #47, #48, #50, #55, #57, #59 and #60, and asked for changes on #57 | The demo run on the real model on Dec 11 that found the missing results (#49), the CP2 merge-day plan, Part B's prompt card and fail-then-fix cycles | 1.2 (encoder parts), 1.4, 2.3 (#54), 3.4 (encoder judging) |
+| 李原誌 | The encoder and its follow-up questions (#24), reading uploaded files (#32), Part B's prompt suite cases (#31), answers the draft does not use (#44), results on short records (#46), the #52 case (#53), text addressed to an AI (#54). Code written mostly with Claude Code | Steward on Nov 21, Nov 28–29 and Dec 19 (merged #60, tagged `cp3-demo`). Reviewed #47, #48, #50, #55, #57, #59 and #60, and asked for changes on #57 | Reported the missing results field (#49), ran the demo from a fresh clone on Dec 11, the CP2 merge-day plan, Part B's prompt card and fail-then-fix cycles | 1.2 (encoder parts), 1.4, 2.3 (#54), 3.4 (encoder judging) |
 
 Claude Code helped draft sections 1.1, 1.6, 2.1, 2.2, 3 and the three points in 4.3, using our repository and session notes. Benedict checked them. Claude Code also drafted 1.4, the #54 part of 2.3 and the encoder marks in 3.4 from the repository; 李原誌 checked them.
 
@@ -308,13 +328,11 @@ Claude Code helped draft sections 1.1, 1.6, 2.1, 2.2, 3 and the three points in 
 | Benedict | We showed mockups to lab members on Nov 8, before writing code. They told us what mattered most, and we built that first. | My frontend PR (#20) was far too big, more than 14,000 added lines including generated files. That is hard for anyone to review well. | Open one small PR for each screen, and ask for a review as soon as it works. |
 | Darius | Setting up `llama-server` and running Qwen3-4B on it. It uses only about 7 GB of GPU memory, and it performed better than I expected. | Controlling the model with the system prompt, especially in hint mode. I tried three stricter prompts to stop hints from giving away the answer, and each made another hint worse. In the end I needed a check in code (#57). | Use clean AI agents, which have not seen the earlier discussion, to review ideas, results and code from the start. I found this very effective, though I don't think it would have changed our current results much. |
 | Tommy | TODO | TODO | TODO |
-| 李原誌 | Reviews found what I and the AI missed. In #24, Tommy found that a double click sent the same answer twice; now the second one gets 409. | Tests with the fake model all passed, but they proved only what they checked. The Dec 11 demo run on the real model showed that results had no field in the draft (#49). | Run the prompt suite on the real model after every prompt change, from the first week, not only before a demo. |
+| 李原誌 | Reviews found what I and the AI missed. In #24, Tommy found that a double click sent the same answer twice; now the second one gets 409. | Tests with the fake model all passed, but they proved only what they checked. Only the prompt suite, on the real model, showed that results had no field in the draft (#49). | Run the prompt suite on the real model after every prompt change, from the first week, not only before a demo. |
 
 **Three things we would do differently**
 
-<!-- The three points are from Benedict (Dec 23); Claude Code added the examples from the repository. Everyone checks them. The video uses the same three. -->
-
-1. **Split work by issue, not only by part.** Each of us owned one part. In the Dec 11 demo run on the real model, a confirmed record often could not answer the question it was written for, and the cause ran through the encoder, the web app and the decoder. Every part passed its own tests, so nobody saw it earlier. Next time, one person would own a user problem from start to finish, across all the parts it touches.
+1. **Split work by issue, not only by part.** Each of us owned one part. In the Dec 11 demo run on the real model, a confirmed record often could not answer the question it was written for, and the cause ran through the encoder, the web app and the decoder. We had reported part of it on Nov 29 (#49), but only as an encoder problem. Every part passed its own unit tests, and nobody checked the whole path until the demo run. Next time, one person would own a user problem from start to finish, across all the parts it touches.
 2. **Start early, not close to the deadline.** For CP2, we merged two PRs after our own cut-off on submission day. For CP3, #60 was merged about 18 hours after the freeze, and we ran the user study on Dec 22, the day after the presentation. It showed that people miss the file upload, and by then we could not fix it. Next time, we would test with users at least two weeks before the deadline, so there is time to act on what we learn.
 3. **Be more proactive.** After CP2, nothing was merged from Nov 30 to Dec 15, and no code steward was recorded until Dec 16. Next time, we would name the next steward before each checkpoint ends, and have a short weekly check where each person says what they will finish and what is blocking them.
 
@@ -326,7 +344,7 @@ Each member needs, for CP3: one more merged code PR since CP2, one PR that went 
 
 | Member | Code PR since CP2 | Full revision cycle | Steward turns (DECISIONS.md) |
 |---|---|---|---|
-| Benedict | #55, #56 | #20 | Nov 22, Dec 16 |
+| Benedict | #55, #56 | #20, #61 | Nov 22, Dec 16 |
 | Darius | #57, #59 | #57 | from Sep 21, Dec 18 |
 | Tommy | #60 | #60 | Nov 20, Dec 17 |
 | 李原誌 | #53, #54 | #53 | Nov 21, Nov 28–29, Dec 19 |
@@ -340,6 +358,6 @@ Each member needs, for CP3: one more merged code PR since CP2, one PR that went 
 - [Evaluation plan (CP1)](https://github.com/benedictdavon/nycu-ai-itl/blob/main/docs/cp1/04_evaluation_plan.md)
 - [Prompt test suite results](https://github.com/benedictdavon/nycu-ai-itl/tree/main/docs/cp2/prompt_suite/results)
 - [AI usage guidelines](https://github.com/benedictdavon/nycu-ai-itl/blob/main/docs/AI_USAGE_GUIDELINES.md)
-- Demo video: TODO (link, or "in the zip")
+- Demo video: `Group17_DemoVideo.mp4`, in the zip
 
-**Code changes after December 21:** none. TODO (Benedict): check again before submitting.
+**Code changes after December 21:** none. Only documents changed, including one line of the README.

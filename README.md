@@ -2,7 +2,7 @@
 
 A collaboration tool for a shared wet lab. Contributors add lab records; a model the team hosts itself drafts a structured summary that the contributor checks and confirms. Labmates ask questions and get answers that cite the source records and name the people who wrote them. When the records are not enough, LabKnow says so and helps the requester find the right person, and the answer they get can be saved back as a new record.
 
-This is the CP2 prototype for NYCU 535527 (AI in the Loop). The product is specified in [03 Interaction Design](docs/cp1/03_interaction_design.md); how it is built is in [architecture.md](docs/cp2/architecture.md).
+This is the final prototype (CP3) for NYCU 535527 (AI in the Loop). The product is specified in [03 Interaction Design](docs/cp1/03_interaction_design.md); how it is built is in [architecture.md](docs/cp2/architecture.md).
 
 ## Run it
 
