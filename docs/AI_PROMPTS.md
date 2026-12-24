@@ -478,3 +478,9 @@ Second review and fixes: the human asked Claude (Claude Opus 5.5, `/impeccable`)
 - **Who:** Claude Opus 5.5 (Claude Code) read the CP3 gap list, `DECISIONS.md` and the open PRs, proposed the rotation and the freeze, and wrote the five `DECISIONS.md` entries and this one.
 - **Prompts:** "draft the steward entry and the team message"; "Why we need to freeze on fri dec 18" (Claude answered that the course only requires the Dec 21 demo build; Dec 18 came from the plan); "Lets freeze it saturday"; "should we add liyuan to the stewards rotation" (yes, in case CP3 counts steward turns since CP2 only); "create a branch for this DECISIONS draft and push it".
 - **Human choices:** the Saturday freeze, adding 李原誌, and the merge order after #54 was merged first. The rotation was proposed to the team on LINE on Dec 16; this PR is where it is approved.
+
+## Phase 3 freeze outcome (branch `docs/cp3-freeze-outcome`, 2026-12-20)
+
+- **Who:** Claude Opus 5.5 (Claude Code) read the merged PRs, their reviews and the `cp3-demo` tag on GitHub, ran the backend and frontend checks on `5fc6372`, and wrote the Outcome line of the Phase 3 freeze entry in `DECISIONS.md` and this entry.
+- **Prompts:** "Check again, I think its fixed" (after #60 was merged and tagged); "add DECISIONS.md".
+- **For the human to check:** the reason given for keeping the late merge of #60 (no session had run yet; the demo depends on #49), which Claude inferred and the team did not state in the repo.

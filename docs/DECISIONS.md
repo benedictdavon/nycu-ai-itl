@@ -235,6 +235,8 @@ It reuses the "What happens next" list from Add a record (now `components/StepLi
 **Alternative rejected:** One steward for every day (puts all the reviewing on one person again); no cut-off (a late merge would change the build in the middle of testing); freezing on Fri Dec 18 (one day less for reviews, and the first sessions cannot start before Sun Dec 20 anyway).
 **Led by:** Benedict Davon Martono
 
+**Outcome (2026-12-20):** merged #54 (Benedict, Dec 16); #58, #59, #55, #56 and #53 (Tommy, Dec 17); #57 (Darius, Dec 18); and #60, the `results` PR (李原誌, Sun Dec 20, 14:59). #57, #58 and #59 were not in the planned order. #55 and #56 went in before #53, and #56 before #60, against it. **#60 was merged about 18 hours after the cut-off:** its last approvals came in before it (Darius and Benedict, both Dec 19), but it was not merged by 21:00. It was kept rather than left out, because no user test session had run yet, so every session and the demo still run on one build, and the demo and the CP3 report depend on the `results` field (#49). `cp3-demo` is on `5fc6372`, the #60 merge and the tip of `main`; it is the commit we demo on Dec 21 and report in CP3. Checks on `5fc6372` (Benedict, Dec 20): backend ruff clean and 128 tests passed, frontend lint and typecheck clean, 171 tests passed (1 skipped), build OK. Not merged: the D02 sample discussion (no PR). The user study on Dec 22 did not need it, because it used a participant's own records. Any fix after Dec 21 is listed in the CP3 report, as the course asks.
+
 ## 2026-12-16 — Code steward: Benedict
 **What:** Benedict is the code steward for Wed Dec 16 and merges the PRs approved that day.
 **Why:** The Phase 3 rotation above.
